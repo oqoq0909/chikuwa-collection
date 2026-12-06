@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#d6d1c4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ちくわコレクション" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" href="icon-192.png" />
+    <title>ちくわコレクション</title>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "DotGothic16", "Hiragino Kaku Gothic ProN", sans-serif;
+        display: flex; align-items: center; justify-content: center;
+        background: #3c4148;
+        overflow: hidden;
+        user-select: none; -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      @media (prefers-color-scheme: light) {
+        body { background: #b9bcc0; }
+      }
+
+      /* ---------- 本体 ---------- */
+      .unit {
+        width: min(94vw, 430px);
+        height: 100vh;
+        height: 100dvh;
+        max-height: 860px;
+        display: flex; flex-direction: column;
+        padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+        background: linear-gradient(160deg, #e8e4da 0%, #d6d1c4 55%, #c6c0b0 100%);
+        border-radius: 26px;
+        box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.15);
+      }
+      @media (max-height: 500px) { .unit { border-radius: 0; } }
+
+      .brand {
+        display: flex; justify-content: space-between; align-items: baseline;
+        padding: 2px 6px 6px;
+        color: #8a2f23;
+      }
+      .brand .name { font-size: clamp(12px, 4vw, 15px); letter-spacing: .06em; white-space: nowrap; }
+      .brand .sub  { font-size: clamp(8px, 2.6vw, 11px); letter-spacing: .1em; color: #6d675a; white-space: nowrap; }
+
+      /* ---------- 液晶 ---------- */
+      .bezel {
+        background: linear-gradient(180deg, #4a4a48, #33322f);
+        border-radius: 14px;
+        padding: 10px;
+        box-shadow: inset 0 2px 6px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.5);
+      }
+      .lcd {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3.1;
+        background: linear-gradient(165deg, #b3b99e 0%, #a7ae94 60%, #9ea687 100%);
+        border-radius: 6px;
+        box-shadow: inset 0 3px 14px rgba(40,45,30,.45), inset 0 0 0 2px rgba(40,45,30,.25);
+        overflow: hidden;
+        color: #2c3125;
+      }
+      /* 液晶のうっすらした反射 */
+      .lcd::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(115deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,0) 42%);
+      }
+
+      .hud {
+        position: absolute; top: 0; left: 0; right: 0;
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+        padding: 7px 10px 0;
+        font-size: 15px; letter-spacing: .08em;
+        z-index: 5;
+      }
+      .hud .lbl { font-size: 10px; opacity: .75; letter-spacing: .18em; }
+      .hud .num { font-size: clamp(17px, 5.4vw, 21px); line-height: 1; min-width: 3.2ch; }
+      .hud .hi { text-align: left; justify-self: start; }
+      .hud .score { text-align: right; justify-self: end; }
+      .missbox { text-align: center; justify-self: center; }
+      .missbox .eggs { display: flex; gap: 3px; justify-content: center; margin-top: 1px; }
+      .missbox svg { width: 15px; height: 18px; display: block; }
+      .missbox .lost { opacity: .22; }
+
+      .field { position: absolute; inset: 0; }
+      .seg { position: absolute; transform: translate(-50%, 0); will-change: top, left; }
+      .ghost { opacity: .07; }
+      .seg svg { display: block; width: 100%; height: 100%; }
+
+      .player { transition: left .07s steps(2), top .07s steps(2); z-index: 3; }
+      .obstacle { z-index: 2; }
+      .ground {
+        position: absolute; left: 2%; right: 2%; top: 88%; height: 6px; z-index: 1;
+        background: repeating-linear-gradient(90deg, rgba(44,49,37,.55) 0 16px, transparent 16px 28px);
+      }
+      .player.dizzy { animation: shake .3s steps(3) 2; }
+      @keyframes shake {
+        0% { margin-left: 0; } 33% { margin-left: -4px; }
+        66% { margin-left: 4px; } 100% { margin-left: 0; }
+      }
+      .egg { z-index: 2; }
+      .egg.cracked { z-index: 2; }
+      .ball { z-index: 2; }
+      /* つりタイミング */
+      .water {
+        position: absolute; left: 2%; right: 2%; top: 24%; height: 5px; z-index: 1;
+        background: repeating-linear-gradient(90deg, rgba(44,49,37,.5) 0 14px, transparent 14px 26px);
+      }
+      .fisher { z-index: 3; }
+      .fish { z-index: 2; transition: top .12s steps(2); }
+      .fish.escape { opacity: .38; }
+      .fish.at-hook { animation: fishflash .36s steps(1) infinite; }
+      @keyframes fishflash { 0%,55% { opacity: 1; } 56%,100% { opacity: .2; } }
+      /* かさぐるぐる */
+      .kasa-scene { z-index: 2; transition: transform .15s steps(3); transform-origin: 50% 85%; }
+      .kasa-scene.spin-l { transform: translate(-50%, 0) rotate(-10deg); }
+      .kasa-scene.spin-r { transform: translate(-50%, 0) rotate(10deg); }
+      .kasa-scene.danger .drops { animation: fishflash .36s steps(1) infinite; }
+      /* 傘の回転: 傘布と骨だけが軸のまわりをクルッと1回転する */
+      .kasa-scene .canopy-spin { transform-box: fill-box; transform-origin: 50% 50%; }
+      .kasa-scene.spin-l .canopy-spin { animation: kasaSpinL .36s steps(6) 1; }
+      .kasa-scene.spin-r .canopy-spin { animation: kasaSpinR .36s steps(6) 1; }
+      @keyframes kasaSpinL { from { transform: rotateY(0deg); } to { transform: rotateY(-360deg); } }
+      @keyframes kasaSpinR { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+      .person { z-index: 3; transition: left .12s steps(2); }
+      .person.wet { opacity: .5; }
+      .splashfx { z-index: 4; pointer-events: none; }
+      /* 竹を切ってポン */
+      .take-seg { z-index: 2; }
+      .take-scene { z-index: 3; transition: transform .12s steps(2); transform-origin: 60% 85%; }
+      .take-scene.swing { transform: translate(-50%, 0) rotate(6deg) translateX(4px); }
+      .cutline {
+        position: absolute; left: 3%; right: 3%; top: 34%; z-index: 1;
+        border-top: 3px dashed rgba(44,49,37,.55);
+      }
+      .cutline .cl-l, .cutline .cl-r {
+        position: absolute; top: -11px; font-size: 13px; color: rgba(44,49,37,.75);
+      }
+      .cutline .cl-l { left: 0; }
+      .cutline .cl-r { right: 0; }
+      .cutline .cl-tag {
+        position: absolute; right: 16px; top: -8px; font-size: 10px; letter-spacing: .14em;
+        color: rgba(44,49,37,.75);
+      }
+      .cutline.ready { border-top: 3px solid #2c3125; }
+      .cutline.ready .cl-l, .cutline.ready .cl-r, .cutline.ready .cl-tag { color: #2c3125; }
+      .flypiece { z-index: 4; pointer-events: none; }
+      .slashfx { z-index: 4; pointer-events: none; }
+      .hookwrap { position: absolute; z-index: 2; transform: translateX(-50%); width: 16px; }
+      .hookline {
+        position: absolute; left: 50%; top: 0; bottom: 11px; width: 2px; margin-left: -1px;
+        background: rgba(44,49,37,.55);
+      }
+      .hookwrap svg { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 14px; display: block; }
+      .catchpop { animation: pop .18s steps(2) 1; }
+      @keyframes pop { 0% { transform: translate(-50%,0) scale(1); } 50% { transform: translate(-50%,0) scale(1.25); } 100% { transform: translate(-50%,0) scale(1); } }
+
+      .center-msg {
+        position: absolute; inset: 0; z-index: 6;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; gap: 5px; padding: 46px 12px 8px;
+      }
+      .center-msg .big { font-size: clamp(22px, 7.5vw, 30px); letter-spacing: .12em; }
+      .center-msg .big.sm { font-size: clamp(18px, 5.8vw, 23px); }
+      .center-msg .small { font-size: clamp(11px, 3.4vw, 13px); letter-spacing: .1em; opacity: .85; line-height: 1.65; }
+      .center-msg[hidden] { display: none; }
+      .blink { animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 0%,60% { opacity: 1; } 61%,100% { opacity: 0; } }
+
+      /* ゲームセレクト: 全ゲーム分が液晶内に収まるよう上寄せ＋コンパクトに */
+      #msgSelect {
+        justify-content: flex-start;
+        padding: 36px 10px 6px;
+        gap: 3px;
+      }
+      #msgSelect .big.sm { line-height: 1.15; }
+      #msgSelect .small { line-height: 1.45; }
+
+      /* ゲームセレクト */
+      .sel-list { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 300px; margin: 2px 0; }
+      .sel-item {
+        display: flex; align-items: center; gap: 8px;
+        padding: clamp(3px, 1.3vw, 6px) 12px;
+        border: 2px solid rgba(44,49,37,.55); border-radius: 8px;
+        font-size: clamp(13.5px, 4.4vw, 16px); letter-spacing: .06em; text-align: left; line-height: 1.15;
+        cursor: pointer; touch-action: manipulation;
+      }
+      .sel-item .cur { opacity: 0; font-size: 13px; }
+      .sel-item .hi { margin-left: auto; font-size: 12px; opacity: .8; letter-spacing: .08em; }
+      .sel-item.on { background: #2c3125; color: #aeb69c; border-color: #2c3125; }
+      .sel-item.on .cur { opacity: 1; }
+
+      /* ---------- 下部パネル ---------- */
+      .panel-label {
+        display: grid; grid-template-columns: 1fr auto 1fr;
+        padding: 10px 8px 2px;
+        font-size: 11px; letter-spacing: .22em; color: #6d675a;
+      }
+      .panel-label span:first-child { justify-self: start; }
+      .panel-label span:nth-child(2) { justify-self: center; }
+      .panel-label span:last-child { justify-self: end; }
+      .controls {
+        flex: 1;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px; padding: 4px 2px 2px;
+        min-height: 0;
+      }
+      .mid {
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+      }
+      .round-btn {
+        width: 92px; height: 92px; border-radius: 50%;
+        border: none; cursor: pointer;
+        background: radial-gradient(circle at 34% 30%, #e2604f, #b33727 62%, #93301f);
+        color: #fff8ee;
+        font-family: inherit; font-size: 30px; line-height: 1;
+        box-shadow: 0 6px 0 #7c2716, 0 10px 16px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.45);
+        touch-action: manipulation;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      .round-btn .cap { font-size: 12px; letter-spacing: .2em; }
+      .round-btn:active, .round-btn.pressed {
+        transform: translateY(5px);
+        box-shadow: 0 1px 0 #7c2716, 0 4px 8px rgba(0,0,0,.3), inset 0 2px 3px rgba(255,255,255,.3);
+      }
+      .small-btn {
+        min-width: 92px; min-height: 40px;
+        padding: 8px 14px;
+        border: none; border-radius: 999px; cursor: pointer;
+        background: linear-gradient(180deg, #5a5c58, #3f413d);
+        color: #f2efe6; font-family: inherit; font-size: 14px; letter-spacing: .14em;
+        box-shadow: 0 4px 0 #262724, 0 6px 10px rgba(0,0,0,.3), inset 0 1px 2px rgba(255,255,255,.35);
+        touch-action: manipulation;
+      }
+      .small-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #262724, 0 3px 6px rgba(0,0,0,.3); }
+      .tiny-btn {
+        min-width: 64px; min-height: 36px;
+        padding: 6px 10px;
+        border: none; border-radius: 999px; cursor: pointer;
+        background: #a49d8b; color: #3c382e;
+        font-family: inherit; font-size: 12px; letter-spacing: .12em;
+        box-shadow: 0 3px 0 #7d7663, inset 0 1px 2px rgba(255,255,255,.5);
+        touch-action: manipulation;
+      }
+      .tiny-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #7d7663; }
+      .howto {
+        text-align: center; font-size: 11px; color: #7a7462;
+        letter-spacing: .08em; padding: 2px 0 0; line-height: 1.6;
+      }
+      @media (max-width: 360px) {
+        .round-btn { width: 80px; height: 80px; font-size: 26px; }
+        .small-btn { min-width: 84px; font-size: 13px; padding: 8px 10px; }
+        .tiny-btn { min-width: 58px; font-size: 11px; padding: 6px 8px; }
+        .unit { padding-left: 10px; padding-right: 10px; }
+      }
+      @media (max-width: 330px) {
+        .round-btn { width: 72px; height: 72px; font-size: 24px; }
+        .round-btn .cap { font-size: 10px; }
+        .small-btn { min-width: 78px; }
+        .mid { gap: 7px; }
+      }
+      /* 背の低い画面（iPhone SEなど）: ボタン類を少し小さくして全体を収める */
+      @media (max-height: 700px) {
+        .round-btn { width: 82px; height: 82px; font-size: 27px; }
+        .mid { gap: 8px; }
+        .small-btn { min-height: 37px; }
+        .tiny-btn { min-height: 33px; }
+        .panel-label { padding-top: 7px; }
+      }
+      @media (max-height: 600px) {
+        .howto { display: none; }
+        .round-btn { width: 74px; height: 74px; font-size: 24px; }
+      }
+      /* セレクト画面: 背の低い・狭い画面でも選択肢＋案内文を液晶内に収め、HUDと重ねない */
+      @media (max-height: 740px), (max-width: 480px) {
+        #msgSelect { padding-top: 36px; gap: 2px; }
+        #msgSelect .big.sm { font-size: clamp(15px, 4.6vw, 18px); }
+        .sel-list { gap: 2px; margin: 1px 0; }
+        .sel-item { padding: 0 10px; font-size: clamp(12px, 3.9vw, 13.5px); line-height: 1.1; }
+        .sel-item .hi { font-size: 11px; }
+        #msgSelect .small { font-size: 10.5px; line-height: 1.35; }
+        .hud { padding-top: 5px; }
+        .hud .num { font-size: clamp(15px, 5vw, 19px); }
+        .missbox svg { width: 13px; height: 15px; }
+      }
+      @media (max-height: 640px), (max-width: 340px) {
+        #msgSelect { padding-top: 34px; gap: 2px; }
+        #msgSelect .big.sm { font-size: 14px; letter-spacing: .08em; }
+        .sel-list { gap: 2px; }
+        .sel-item { padding: 0 9px; font-size: 12px; line-height: 1.1; border-width: 1.5px; border-radius: 7px; }
+        .sel-item .cur { font-size: 11px; }
+        .sel-item .hi { font-size: 10px; }
+        #msgSelect .small { font-size: 10.5px; line-height: 1.35; letter-spacing: .06em; }
+        .center-msg { padding-left: 8px; padding-right: 8px; }
+      }
+      /* 液晶自体が低い場合（横向き・極小画面）: さらに詰める */
+      @media (max-height: 540px) {
+        #msgSelect { padding-top: 34px; }
+        #msgSelect .big.sm { font-size: 13px; }
+        .sel-item { padding: 0 8px; font-size: 11.5px; line-height: 1.1; }
+        #msgSelect .small { font-size: 10px; line-height: 1.3; }
+      }
+      /* 極小画面でも液晶内に収める */
+      @media (max-height: 470px) {
+        #msgSelect { padding-top: 33px; gap: 1px; }
+        #msgSelect .big.sm { font-size: 12.5px; }
+        .sel-list { gap: 2px; }
+        .sel-item { padding: 0 8px; font-size: 11px; line-height: 1.05; }
+        .sel-item .hi { font-size: 9.5px; }
+        #msgSelect .small { font-size: 9.5px; line-height: 1.25; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="unit" role="application" aria-label="ちくわコレクション">
+      <div class="brand">
+        <span class="name">ちくわコレクション</span>
+        <span class="sub" id="brandSub">CHIKUWA COLLECTION</span>
+      </div>
+
+      <div class="bezel">
+        <div class="lcd" id="lcd">
+          <div class="hud">
+            <div class="hi">
+              <div class="lbl">HI-SCORE</div>
+              <div class="num" id="hiNum">0</div>
+            </div>
+            <div class="missbox">
+              <div class="lbl">MISS</div>
+              <div class="eggs" id="missEggs" aria-label="ミス回数"></div>
+            </div>
+            <div class="score">
+              <div class="lbl">SCORE</div>
+              <div class="num" id="scoreNum">0</div>
+            </div>
+          </div>
+
+          <div class="field" id="field"></div>
+
+          <div class="center-msg" id="msgSelect">
+            <div class="big sm">ゲームセレクト</div>
+            <div class="sel-list">
+              <div class="sel-item" id="sel-tamago" role="button" aria-label="たまごキャッチを選ぶ">
+                <span class="cur">▶</span><span>たまごキャッチ</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-juggle" role="button" aria-label="ジャグリングを選ぶ">
+                <span class="cur">▶</span><span>ジャグリング</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-runner" role="button" aria-label="よけジャンプを選ぶ">
+                <span class="cur">▶</span><span>よけジャンプ</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-tsuri" role="button" aria-label="つりタイミングを選ぶ">
+                <span class="cur">▶</span><span>つりタイミング</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-kasa" role="button" aria-label="傘しぶき注意を選ぶ">
+                <span class="cur">▶</span><span>傘しぶき注意</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-take" role="button" aria-label="竹を切ってポンを選ぶ">
+                <span class="cur">▶</span><span>竹を切ってポン</span><span class="hi">HI 0</span>
+              </div>
+            </div>
+            <div class="small">◀ ▶ で えらんで<br />GAME ボタンで けってい</div>
+          </div>
+          <div class="center-msg" id="msgTitle" hidden>
+            <div class="big" id="titleName">たまごキャッチ</div>
+            <div class="small" id="titleDesc">おちてくる たまごを かごで うけよう<br />3かい おとすと ゲームオーバー</div>
+            <div class="small blink">▼ GAME ボタンを おしてね ▼</div>
+          </div>
+          <div class="center-msg" id="msgOver" hidden>
+            <div class="big">GAME OVER</div>
+            <div class="small" id="overScore">SCORE 0</div>
+            <div class="small blink">▼ GAME ボタンで もういちど ▼</div>
+            <div class="small">「えらぶ」ボタンで ゲームを かえられるよ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-label"><span>◀ LEFT</span><span>GAME</span><span>RIGHT ▶</span></div>
+
+      <div class="controls">
+        <button class="round-btn" id="btnLeft" aria-label="左へ移動">
+          <span>◀</span><span class="cap">LEFT</span>
+        </button>
+        <div class="mid">
+          <button class="small-btn" id="btnStart">GAME<br />スタート</button>
+          <button class="tiny-btn" id="btnSound" aria-label="音のオン・オフ">音 ON</button>
+          <button class="tiny-btn" id="btnSelect" aria-label="ゲーム選択へもどる">えらぶ</button>
+        </div>
+        <button class="round-btn" id="btnRight" aria-label="右へ移動">
+          <span>▶</span><span class="cap">RIGHT</span>
+        </button>
+      </div>
+
+      <div class="howto" id="howto">キーボードの ← → でも うごかせるよ</div>
+    </div>
+
+    <script>
+      'use strict';
+
+      /* ============ 定数 ============ */
+      var LANES = 5;          // 横の位置（レーン数）
+      var ROWS  = 6;          // 落ちる段数（0=一番上）
+      var HIT_ROW = ROWS;     // かご／パドルの高さに届く段
+      var MAX_MISS = 3;
+      var RUN_COL = 1;        // よけジャンプ: キャラの固定レーン
+
+      /* ============ SVGパーツ（液晶シルエット） ============ */
+      var INK = '#2c3125';
+      /* ちくわまん: 白い筒ボディ（薄い地色＋濃い輪郭）＋上部の焼き目＋真ん中の穴＋黒サングラス＋小さい足。
+         以前は体もサングラスも同じ濃色ベタ塗りで、サングラスが体に溶けて「ただの黒い筒」に見えた */
+      var CHIKUWA_BODY =
+        '<rect x="40" y="86" width="9" height="13" rx="4" fill="' + INK + '"/>' +
+        '<rect x="51" y="86" width="9" height="13" rx="4" fill="' + INK + '"/>' +
+        '<path fill="#c3c9ae" stroke="' + INK + '" stroke-width="3.5" d="M50 27 A15 15 0 0 1 65 42 V74 A15 15 0 0 1 50 89 A15 15 0 0 1 35 74 V42 A15 15 0 0 1 50 27 Z"/>' +
+        '<path d="M36.5 40 A15 15 0 0 1 63.5 40" stroke="' + INK + '" stroke-width="2.5" fill="none" opacity="0.55"/>' +
+        '<circle cx="50" cy="63" r="6.8" fill="#9ea687" stroke="' + INK + '" stroke-width="3"/>' +
+        '<path d="M35 45 L22 40 M65 45 L78 40" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+        '<rect x="34" y="41" width="14.5" height="11" rx="5" fill="' + INK + '"/>' +
+        '<rect x="51.5" y="41" width="14.5" height="11" rx="5" fill="' + INK + '"/>' +
+        '<rect x="47" y="44.5" width="6" height="3.2" fill="' + INK + '"/>' +
+        '<path d="M38 44.5 L43 44.5 M55.5 44.5 L60.5 44.5" stroke="#c3c9ae" stroke-width="2" stroke-linecap="round" fill="none"/>';
+      /* たまごキャッチ: かごを持つちくわ */
+      var CHAR_SVG =
+        '<svg viewBox="0 0 100 104" aria-hidden="true">' +
+        '<rect x="14" y="4" width="72" height="7" rx="3.5" fill="' + INK + '"/>' +
+        '<path d="M20 11 L80 11 L71 30 L29 30 Z" fill="' + INK + '"/>' +
+        '<path d="M41 46 L32 32 M59 46 L68 32" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        CHIKUWA_BODY +
+        '</svg>';
+      /* ジャグリング: パドル（板）を頭上に持つちくわ */
+      var JUG_SVG =
+        '<svg viewBox="0 0 100 104" aria-hidden="true">' +
+        '<rect x="6" y="4" width="88" height="8" rx="4" fill="' + INK + '"/>' +
+        '<path d="M41 46 L22 14 M59 46 L78 14" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        CHIKUWA_BODY +
+        '</svg>';
+      var EGG_SVG =
+        '<svg viewBox="0 0 60 72" aria-hidden="true">' +
+        '<path d="M30 3 C41 3 52 24 52 42 a22 27 0 1 1 -44 0 C8 24 19 3 30 3 Z" fill="' + INK + '"/>' +
+        '</svg>';
+      var CRACK_SVG =
+        '<svg viewBox="0 0 60 72" aria-hidden="true">' +
+        '<path d="M8 44 a22 25 0 0 0 44 0 L44 34 L36 44 L29 33 L21 44 L15 34 Z" fill="' + INK + '"/>' +
+        '<circle cx="18" cy="20" r="4" fill="' + INK + '"/>' +
+        '<circle cx="42" cy="12" r="3" fill="' + INK + '"/>' +
+        '</svg>';
+      var BALL_SVG =
+        '<svg viewBox="0 0 60 60" aria-hidden="true">' +
+        '<circle cx="30" cy="30" r="25" fill="' + INK + '"/>' +
+        '</svg>';
+      /* よけジャンプ: 走るちくわ（少し前傾、脚を前後に開いて走り姿勢） */
+      var RUN_SVG =
+        '<svg viewBox="0 0 100 104" aria-hidden="true">' +
+        '<g transform="rotate(-7 50 55)">' +
+        '<path fill="#c3c9ae" stroke="' + INK + '" stroke-width="3.5" d="M50 24 A13 13 0 0 1 63 37 V67 A13 13 0 0 1 50 80 A13 13 0 0 1 37 67 V37 A13 13 0 0 1 50 24 Z"/>' +
+        '<path d="M38.5 35 A13 13 0 0 1 61.5 35" stroke="' + INK + '" stroke-width="2.2" fill="none" opacity="0.55"/>' +
+        '<circle cx="50" cy="58" r="5.8" fill="#9ea687" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<path d="M37 40 L27 36 M63 40 L73 36" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+        '<rect x="36.5" y="36.5" width="12" height="9.5" rx="4.5" fill="' + INK + '"/>' +
+        '<rect x="51.5" y="36.5" width="12" height="9.5" rx="4.5" fill="' + INK + '"/>' +
+        '<rect x="47" y="39.5" width="6" height="3" fill="' + INK + '"/>' +
+        '<path d="M39.5 40 L43.5 40 M54.5 40 L58.5 40" stroke="#c3c9ae" stroke-width="1.8" stroke-linecap="round" fill="none"/>' +
+        '<path d="M38 48 L26 57 M62 46 L74 39" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<path d="M45 78 L30 88 L38 100 M55 78 L70 85 L63 98" stroke="' + INK + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+        '</g>' +
+        '</svg>';
+      /* よけジャンプ: 障害物（岩） */
+      var ROCK_SVG =
+        '<svg viewBox="0 0 60 50" aria-hidden="true">' +
+        '<path d="M4 46 L10 22 L24 7 L40 9 L52 23 L56 46 Z" fill="' + INK + '"/>' +
+        '</svg>';
+      /* よけジャンプ: 障害物（ブロック） */
+      var BLOCK_SVG =
+        '<svg viewBox="0 0 60 50" aria-hidden="true">' +
+        '<rect x="6" y="9" width="48" height="37" rx="3" fill="' + INK + '"/>' +
+        '</svg>';
+      /* つりタイミング: 釣りをするちくわ（左上に座って竿を出し、竿先が針の列の真上に来る） */
+      var FISHER_SVG =
+        '<svg viewBox="0 0 200 92" aria-hidden="true">' +
+        '<g transform="translate(0,2) scale(0.78)">' + CHIKUWA_BODY + '</g>' +
+        '<path d="M45 44 L64 30" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<path d="M50 34 L172 8" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+        '<rect x="2" y="82" width="86" height="8" rx="3" fill="' + INK + '"/>' +
+        '</svg>';
+      /* つりタイミング: 魚（左向きに泳ぐ） */
+      var FISH_SVG =
+        '<svg viewBox="0 0 80 44" aria-hidden="true">' +
+        '<path d="M5 22 C18 7 40 2 55 11 L73 3 L68 22 L73 41 L55 33 C40 42 18 37 5 22 Z" fill="' + INK + '"/>' +
+        '<circle cx="17" cy="18" r="3" fill="#a7ae94"/>' +
+        '</svg>';
+      var HOOK_SVG =
+        '<svg viewBox="0 0 14 16" aria-hidden="true">' +
+        '<path d="M9 1 V10 a4.5 4.5 0 0 1 -9 0" stroke="' + INK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+        '</svg>';
+      var MINI_EGG =
+        '<svg viewBox="0 0 60 72" aria-hidden="true">' +
+        '<path d="M30 3 C41 3 52 24 52 42 a22 27 0 1 1 -44 0 C8 24 19 3 30 3 Z" fill="' + INK + '"/>' +
+        '</svg>';
+      var MINI_BALL =
+        '<svg viewBox="0 0 60 60" aria-hidden="true">' +
+        '<circle cx="30" cy="30" r="25" fill="' + INK + '"/>' +
+        '</svg>';
+      var MINI_ROCK =
+        '<svg viewBox="0 0 60 50" aria-hidden="true">' +
+        '<path d="M4 46 L10 22 L24 7 L40 9 L52 23 L56 46 Z" fill="' + INK + '"/>' +
+        '</svg>';
+      var MINI_FISH =
+        '<svg viewBox="0 0 80 44" aria-hidden="true">' +
+        '<path d="M5 22 C18 7 40 2 55 11 L73 3 L68 22 L73 41 L55 33 C40 42 18 37 5 22 Z" fill="' + INK + '"/>' +
+        '</svg>';
+      /* かさぐるぐる: 通行人（棒人間シルエット） */
+      var PERSON_SVG =
+        '<svg viewBox="0 0 60 100" aria-hidden="true">' +
+        '<circle cx="30" cy="13" r="11" fill="' + INK + '"/>' +
+        '<path d="M30 26 V56 M30 34 L15 46 M30 34 L45 46 M30 56 L17 84 M30 56 L43 84" stroke="' + INK + '" stroke-width="9" stroke-linecap="round" fill="none"/>' +
+        '</svg>';
+      var MINI_PERSON =
+        '<svg viewBox="0 0 60 100" aria-hidden="true">' +
+        '<circle cx="30" cy="13" r="11" fill="' + INK + '"/>' +
+        '<path d="M30 26 V56 M30 34 L15 46 M30 34 L45 46 M30 56 L17 84 M30 56 L43 84" stroke="' + INK + '" stroke-width="9" stroke-linecap="round" fill="none"/>' +
+        '</svg>';
+      /* かさぐるぐる: 水しぶき */
+      var SPLASH_SVG =
+        '<svg viewBox="0 0 60 44" aria-hidden="true">' +
+        '<circle cx="10" cy="10" r="4.5" fill="' + INK + '"/>' +
+        '<circle cx="28" cy="4" r="3.5" fill="' + INK + '"/>' +
+        '<circle cx="46" cy="9" r="4.5" fill="' + INK + '"/>' +
+        '<circle cx="18" cy="24" r="3.5" fill="' + INK + '"/>' +
+        '<circle cx="38" cy="22" r="3" fill="' + INK + '"/>' +
+        '<circle cx="52" cy="28" r="3.5" fill="' + INK + '"/>' +
+        '<circle cx="6" cy="32" r="3" fill="' + INK + '"/>' +
+        '<circle cx="28" cy="36" r="4" fill="' + INK + '"/>' +
+        '</svg>';
+      /* かさぐるぐる: 傘を持つちくわ（水滴の数で見た目が変わる） */
+      var DROP_PTS = [[60,13],[44,16],[76,16],[30,27],[90,27],[52,21],[68,21],[37,31],[83,31],[60,25]];
+      function kasaSvg(drops) {
+        var s = '<svg viewBox="0 0 120 112" aria-hidden="true">';
+        s += '<path d="M60 40 V72 a7 7 0 0 1 -14 0" stroke="' + INK + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+        s += '<g transform="translate(22,30) scale(0.76)">' + CHIKUWA_BODY + '</g>';
+        s += '<path d="M49 64 L57 76" stroke="' + INK + '" stroke-width="6" stroke-linecap="round" fill="none"/>';
+        s += '<g class="canopy-spin">';
+        s += '<path d="M12 42 A48 34 0 0 1 108 42 Q96 33 84 42 Q72 33 60 42 Q48 33 36 42 Q24 33 12 42 Z" fill="' + INK + '"/>';
+        /* 傘の骨と模様（液晶の地の色で抜く。回転したときに動いて見える目印） */
+        s += '<g stroke="#a3ab91" stroke-width="2.2" fill="none" stroke-linecap="round">';
+        s += '<path d="M60 11 Q38 20 22 39"/><path d="M60 11 Q47 24 41 40"/><path d="M60 11 Q73 24 79 40"/><path d="M60 11 Q82 20 98 39"/>';
+        s += '</g>';
+        s += '<circle cx="33" cy="27" r="1.9" fill="#a3ab91"/><circle cx="89" cy="23" r="1.9" fill="#a3ab91"/>';
+        s += '<g class="drops">';
+        for (var i = 0; i < drops && i < DROP_PTS.length; i++) {
+          s += '<circle cx="' + DROP_PTS[i][0] + '" cy="' + DROP_PTS[i][1] + '" r="3.4" fill="' + INK + '"/>';
+        }
+        s += '</g></g></svg>';
+        return s;
+      }
+      /* 竹を切ってポン: 竹のセグメント（節なし／節あり／先端／切ったあとの先端） */
+      function takeSegSvg(inner) {
+        return '<svg viewBox="0 0 64 32" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>';
+      }
+      var TAKE_PLAIN_SVG = takeSegSvg(
+        '<rect x="25" y="0" width="14" height="32" fill="' + INK + '"/>' +
+        '<rect x="30" y="0" width="3" height="32" fill="#a3ab91" opacity="0.5"/>');
+      var TAKE_NODE_SVG = takeSegSvg(
+        '<rect x="25" y="0" width="14" height="32" fill="' + INK + '"/>' +
+        '<rect x="30" y="0" width="3" height="32" fill="#a3ab91" opacity="0.5"/>' +
+        '<rect x="19" y="11" width="26" height="10" rx="4" fill="' + INK + '"/>' +
+        '<rect x="19" y="15" width="26" height="2.4" fill="#a3ab91"/>');
+      var TAKE_TIP_SVG = takeSegSvg(
+        '<path d="M25 32 V15 L32 2 L39 15 V32 Z" fill="' + INK + '"/>' +
+        '<path d="M39 11 Q51 3 57 8 Q50 15 39 13 Z" fill="' + INK + '"/>');
+      var TAKE_CUTTIP_SVG = takeSegSvg(
+        '<path d="M25 32 V15 L32 2 L39 15 V32 Z" fill="' + INK + '"/>' +
+        '<path d="M39 11 Q51 3 57 8 Q50 15 39 13 Z" fill="' + INK + '"/>' +
+        '<rect x="19" y="23" width="26" height="9" rx="4" fill="' + INK + '"/>');
+      /* 竹を切ってポン: ちくわまん（サングラスつき共通ボディ）＋刀 */
+      var TAKE_CHAR_SVG =
+        '<svg viewBox="0 0 120 104" aria-hidden="true">' +
+        '<path d="M58 54 L80 42" stroke="' + INK + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+        '<path d="M78 44 L88 34" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M86 36 L118 9 L121 14 L90 43 Z" fill="' + INK + '"/>' +
+        CHIKUWA_BODY +
+        '</svg>';
+      var SLASH_SVG =
+        '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+        '<path d="M7 33 L33 7 M15 35 L35 15" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round" fill="none"/>' +
+        '</svg>';
+      var MINI_BAMBOO =
+        '<svg viewBox="0 0 40 64" aria-hidden="true">' +
+        '<rect x="14" y="2" width="12" height="60" fill="' + INK + '"/>' +
+        '<rect x="10" y="18" width="20" height="6" rx="3" fill="' + INK + '"/>' +
+        '<rect x="10" y="42" width="20" height="6" rx="3" fill="' + INK + '"/>' +
+        '</svg>';
+      /* ============ ゲーム定義 ============ */
+      var GAMES = {
+        tamago: {
+          name: 'たまごキャッチ',
+          sub: 'TAMAGO CATCH',
+          desc: 'おちてくる たまごを かごで うけよう<br />3かい おとすと ゲームオーバー',
+          hsKey: 'tamago-catch-hiscore',
+          charSvg: CHAR_SVG,
+          missIcon: MINI_EGG
+        },
+        juggle: {
+          name: 'ジャグリング',
+          sub: 'JUGGLING',
+          desc: 'おちてくる ボールを パドルで うちかえそう<br />3かい おとすと ゲームオーバー',
+          hsKey: 'juggling-hiscore',
+          charSvg: JUG_SVG,
+          missIcon: MINI_BALL
+        },
+        runner: {
+          name: 'よけジャンプ',
+          sub: 'YOKE JUMP',
+          desc: 'はしりつづける キャラを ボタンで ジャンプ！<br />しょうがいぶつに 3かい ぶつかると ゲームオーバー',
+          hsKey: 'yoke-jump-hiscore',
+          charSvg: RUN_SVG,
+          missIcon: MINI_ROCK
+        },
+        tsuri: {
+          name: 'つりタイミング',
+          sub: 'TSURI TIMING',
+          desc: 'さかなが ハリの ところに きたら<br />ボタンを おして つりあげよう！<br />3かい にがすと ゲームオーバー',
+          hsKey: 'tsuri-timing-hiscore',
+          charSvg: FISHER_SVG,
+          missIcon: MINI_FISH
+        },
+        kasa: {
+          name: '傘しぶき注意',
+          sub: 'KASA SHIBUKI CHUI',
+          desc: 'かさに たまった みずを ◀ ▶ で とばそう<br />ひとが いる がわに とばすと ミス！<br />みずが あふれても ミスだよ',
+          hsKey: 'kasa-guruguru-hiscore',
+          charSvg: CHAR_SVG,
+          missIcon: MINI_PERSON
+        },
+        take: {
+          name: '竹を切ってポン',
+          sub: 'TAKE WO KITTE PON',
+          desc: 'たけが のびて ふしが ラインに きたら<br />ボタンを おして ポンッと きろう！<br />3かい ミスで ゲームオーバー',
+          hsKey: 'take-pon-hiscore',
+          charSvg: TAKE_CHAR_SVG,
+          missIcon: MINI_BAMBOO
+        }
+      };
+      var ORDER = ['tamago', 'juggle', 'runner', 'tsuri', 'kasa', 'take'];
+
+      /* ============ DOM ============ */
+      var field     = document.getElementById('field');
+      var scoreNum  = document.getElementById('scoreNum');
+      var hiNum     = document.getElementById('hiNum');
+      var missEggs  = document.getElementById('missEggs');
+      var msgSelect = document.getElementById('msgSelect');
+      var msgTitle  = document.getElementById('msgTitle');
+      var msgOver   = document.getElementById('msgOver');
+      var titleName = document.getElementById('titleName');
+      var titleDesc = document.getElementById('titleDesc');
+      var overScore = document.getElementById('overScore');
+      var brandSub  = document.getElementById('brandSub');
+      var btnLeft   = document.getElementById('btnLeft');
+      var btnRight  = document.getElementById('btnRight');
+      var btnStart  = document.getElementById('btnStart');
+      var btnSound  = document.getElementById('btnSound');
+      var btnSelect = document.getElementById('btnSelect');
+      var howtoEl   = document.getElementById('howto');
+      var selEls = {
+        tamago: document.getElementById('sel-tamago'),
+        juggle: document.getElementById('sel-juggle'),
+        runner: document.getElementById('sel-runner'),
+        tsuri: document.getElementById('sel-tsuri'),
+        kasa: document.getElementById('sel-kasa'),
+        take: document.getElementById('sel-take')
+      };
+
+      /* レーン中心(%) と 行の上端(%) */
+      function laneX(lane) { return (lane + 0.5) * (100 / LANES); }
+      function rowY(row)   { return 15 + row * 9; }   // row 0..6
+
+      /* ゴースト（消灯セグメント）: キャラの全位置をうっすら表示 */
+      var ghosts = [];
+      for (var g = 0; g < LANES; g++) {
+        var gel = document.createElement('div');
+        gel.className = 'seg ghost';
+        gel.innerHTML = CHAR_SVG;
+        gel.style.width = '19%';
+        gel.style.left = laneX(g) + '%';
+        gel.style.top = '62%';
+        field.appendChild(gel);
+        ghosts.push(gel);
+      }
+
+      /* プレイヤー */
+      var playerEl = document.createElement('div');
+      playerEl.className = 'seg player';
+      playerEl.innerHTML = CHAR_SVG;
+      playerEl.style.width = '19%';
+      playerEl.style.top = '62%';
+      field.appendChild(playerEl);
+
+      /* よけジャンプ用の地面ライン（流れる目印） */
+      var groundEl = document.createElement('div');
+      groundEl.className = 'ground';
+      groundEl.style.display = 'none';
+      field.appendChild(groundEl);
+
+      /* つりタイミング用: 水面ライン・釣り人ちくわ・糸と針 */
+      var waterEl = document.createElement('div');
+      waterEl.className = 'water';
+      waterEl.style.display = 'none';
+      field.appendChild(waterEl);
+
+      var fisherEl = document.createElement('div');
+      fisherEl.className = 'seg fisher';
+      fisherEl.innerHTML = FISHER_SVG;
+      fisherEl.style.width = '58%';
+      fisherEl.style.left = '29%';
+      fisherEl.style.top = '1%';
+      fisherEl.style.display = 'none';
+      field.appendChild(fisherEl);
+
+      var hookEl = document.createElement('div');
+      hookEl.className = 'hookwrap';
+      hookEl.innerHTML = '<div class="hookline"></div>' + HOOK_SVG;
+      hookEl.style.left = '50%';
+      hookEl.style.top = '4.5%';
+      hookEl.style.display = 'none';
+      field.appendChild(hookEl);
+
+      /* かさぐるぐる用: 傘を持つちくわ（中央） */
+      var kasaEl = document.createElement('div');
+      kasaEl.className = 'seg kasa-scene';
+      kasaEl.innerHTML = kasaSvg(0);
+      kasaEl.style.width = '36%';
+      kasaEl.style.left = '50%';
+      kasaEl.style.top = '27%';
+      kasaEl.style.display = 'none';
+      field.appendChild(kasaEl);
+
+      /* 竹を切ってポン用: 切る位置の目印ライン・ちくわまん */
+      var cutlineEl = document.createElement('div');
+      cutlineEl.className = 'cutline';
+      cutlineEl.innerHTML = '<span class="cl-l">▶</span><span class="cl-tag">きる</span><span class="cl-r">◀</span>';
+      cutlineEl.style.display = 'none';
+      field.appendChild(cutlineEl);
+
+      var takePlayerEl = document.createElement('div');
+      takePlayerEl.className = 'seg take-scene';
+      takePlayerEl.innerHTML = TAKE_CHAR_SVG;
+      takePlayerEl.style.width = '27%';
+      takePlayerEl.style.left = '35%';
+      takePlayerEl.style.top = '55%';
+      takePlayerEl.style.display = 'none';
+      field.appendChild(takePlayerEl);
+
+      /* ============ 音（WebAudio ビープ） ============ */
+      var audioCtx = null;
+      var soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      function beep(freq, dur, type, vol, delay) {
+        if (!soundOn || !audioCtx) return;
+        var t0 = audioCtx.currentTime + (delay || 0);
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'square';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(vol || 0.06, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.02);
+      }
+      function sndMove()  { beep(660, 0.03, 'square', 0.03); }
+      function sndSelect(){ beep(1175, 0.05, 'square', 0.05); }
+      function sndCatch() { beep(1046, 0.06, 'square', 0.07); beep(1568, 0.09, 'square', 0.07, 0.06); }
+      function sndBounce(){ beep(880, 0.05, 'square', 0.07); beep(1318, 0.08, 'square', 0.07, 0.05); }
+      function sndJump()  { beep(523, 0.05, 'square', 0.06); beep(784, 0.06, 'square', 0.06, 0.05); beep(1046, 0.07, 'square', 0.06, 0.1); }
+      function sndClear() { beep(1318, 0.05, 'square', 0.06); beep(1760, 0.07, 'square', 0.06, 0.05); }
+      function sndSplash(){ beep(1318, 0.04, 'square', 0.05); beep(880, 0.05, 'square', 0.05, 0.04); beep(587, 0.07, 'square', 0.05, 0.09); }
+      function sndPon()  { beep(1046, 0.05, 'square', 0.05); beep(1568, 0.07, 'triangle', 0.09, 0.02); beep(2093, 0.11, 'triangle', 0.08, 0.07); }
+      function sndMiss()  { beep(196, 0.22, 'sawtooth', 0.08); beep(147, 0.28, 'sawtooth', 0.08, 0.1); }
+      function sndStart() { beep(784, 0.07, 'square', 0.06); beep(1175, 0.1, 'square', 0.06, 0.08); }
+      function sndOver()  {
+        beep(523, 0.14, 'square', 0.07);
+        beep(392, 0.14, 'square', 0.07, 0.15);
+        beep(330, 0.14, 'square', 0.07, 0.30);
+        beep(262, 0.34, 'square', 0.07, 0.45);
+      }
+
+      /* ============ 共通の状態 ============ */
+      var state = 'select';      // select | title | play | over
+      var cur = 'tamago';        // プレイ中のゲーム
+      var selIndex = 0;          // セレクト画面のカーソル位置
+      var playerLane = 2;
+      var score = 0;
+      var misses = 0;
+      var tickMs = 480;
+      var sinceSpawn = 99;
+      var timer = null;
+      var freezeUntil = 0;
+
+      var hiscores = {};
+      ORDER.forEach(function (key) {
+        var v = 0;
+        try { v = parseInt(localStorage.getItem(GAMES[key].hsKey) || '0', 10) || 0; } catch (e) { v = 0; }
+        hiscores[key] = v;
+      });
+
+      function renderMissFor(key) {
+        var html = '';
+        for (var i = 0; i < MAX_MISS; i++) {
+          html += '<span class="' + (i < misses ? 'lost' : '') + '">' + GAMES[key].missIcon + '</span>';
+        }
+        missEggs.innerHTML = html;
+      }
+      function renderMiss() { renderMissFor(cur); }
+
+      function renderPlayer() {
+        playerEl.style.left = laneX(playerLane) + '%';
+      }
+
+      function removeEl(item) {
+        if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+      }
+
+      function addScore(n) {
+        score += (typeof n === 'number' ? n : 1);
+        scoreNum.textContent = score;
+        if (score > hiscores[cur]) {
+          hiscores[cur] = score;
+          hiNum.textContent = score;
+          try { localStorage.setItem(GAMES[cur].hsKey, String(score)); } catch (e) {}
+        }
+        updateSpeed();
+      }
+      function updateSpeed() {
+        if (cur === 'tamago') tickMs = Math.max(170, 480 - score * 7);
+        else if (cur === 'juggle') tickMs = Math.max(180, 460 - score * 6);
+        else if (cur === 'tsuri') tickMs = Math.max(200, 460 - score * 8);
+        else if (cur === 'kasa') tickMs = Math.max(230, 440 - score * 2);
+        else if (cur === 'take') tickMs = Math.max(200, 470 - score * 7);
+        else tickMs = Math.max(190, 430 - score * 6);
+      }
+      function popPlayer() {
+        playerEl.classList.remove('catchpop');
+        void playerEl.offsetWidth;
+        playerEl.classList.add('catchpop');
+      }
+      function registerMiss() {
+        misses++;
+        renderMiss();
+        sndMiss();
+        playerEl.classList.remove('dizzy');
+        void playerEl.offsetWidth;
+        playerEl.classList.add('dizzy');
+        freezeUntil = Date.now() + 380;
+        if (misses >= MAX_MISS) gameOver();
+      }
+
+      /* ============ たまごキャッチ ============ */
+      var eggs = [];             // {lane, row, el}
+
+      function makeEggEl(cracked) {
+        var el = document.createElement('div');
+        el.className = 'seg egg' + (cracked ? ' cracked' : '');
+        el.innerHTML = cracked ? CRACK_SVG : EGG_SVG;
+        el.style.width = '10.5%';
+        field.appendChild(el);
+        return el;
+      }
+      function placeEgg(egg) {
+        egg.el.style.left = laneX(egg.lane) + '%';
+        egg.el.style.top = rowY(egg.row) + '%';
+      }
+      function spawnEgg() {
+        // 上段にたまごがあるレーンは避ける
+        var busy = {};
+        eggs.forEach(function (e) { if (e.row <= 1) busy[e.lane] = true; });
+        var free = [];
+        for (var l = 0; l < LANES; l++) if (!busy[l]) free.push(l);
+        if (!free.length) return;
+        var lane = free[Math.floor(Math.random() * free.length)];
+        var egg = { lane: lane, row: 0, el: makeEggEl(false) };
+        placeEgg(egg);
+        eggs.push(egg);
+      }
+      function maxEggs() { return Math.min(3, 1 + Math.floor(score / 12)); }
+
+      function onCatch(egg) {
+        sndCatch();
+        popPlayer();
+        removeEl(egg);
+        addScore();
+      }
+      function onMissEgg(egg) {
+        // 割れたたまごを一瞬見せてから消す
+        var crack = { lane: egg.lane, row: HIT_ROW, el: makeEggEl(true) };
+        placeEgg(crack);
+        setTimeout(function () { removeEl(crack); }, 420);
+        removeEl(egg);
+        registerMiss();
+      }
+      function tickTamago() {
+        var survivors = [];
+        eggs.forEach(function (egg) {
+          if (state !== 'play') { placeEgg(egg); survivors.push(egg); return; }
+          egg.row++;
+          if (egg.row === HIT_ROW) {
+            if (egg.lane === playerLane) { onCatch(egg); return; }
+            placeEgg(egg); survivors.push(egg); return;
+          }
+          if (egg.row > HIT_ROW) { onMissEgg(egg); return; }
+          placeEgg(egg);
+          survivors.push(egg);
+        });
+        eggs = survivors;
+        if (state !== 'play') return;
+
+        // 出現
+        sinceSpawn++;
+        var gap = score < 10 ? 3 : 2;
+        if (sinceSpawn >= gap && eggs.length < maxEggs()) {
+          spawnEgg();
+          sinceSpawn = 0;
+        }
+      }
+
+      /* ============ ジャグリング ============ */
+      var balls = [];            // {lane, row, vy, vx, el}
+
+      function makeBallEl() {
+        var el = document.createElement('div');
+        el.className = 'seg ball';
+        el.innerHTML = BALL_SVG;
+        el.style.width = '11%';
+        field.appendChild(el);
+        return el;
+      }
+      function placeBall(b) {
+        b.el.style.left = laneX(b.lane) + '%';
+        b.el.style.top = rowY(b.row) + '%';
+      }
+      function spawnBall() {
+        var b = {
+          lane: Math.floor(Math.random() * LANES),
+          row: 0,
+          vy: 1,
+          vx: Math.floor(Math.random() * 3) - 1,
+          el: makeBallEl()
+        };
+        placeBall(b);
+        balls.push(b);
+      }
+      function targetBalls() { return Math.min(3, 1 + Math.floor(score / 15)); }
+
+      function tickJuggle() {
+        var survivors = [];
+        balls.forEach(function (b) {
+          if (state !== 'play') { placeBall(b); survivors.push(b); return; }
+          b.row += b.vy;
+          b.lane += b.vx;
+          if (b.lane < 0) { b.lane = 0; b.vx = 1; }
+          if (b.lane >= LANES) { b.lane = LANES - 1; b.vx = -1; }
+          if (b.row <= 0) { b.row = 0; b.vy = 1; }
+
+          if (b.row === HIT_ROW && b.vy > 0) {
+            if (b.lane === playerLane) {
+              // 打ち返し成功: 上へ跳ね返り、横方向はランダムに変わる
+              b.vy = -1;
+              b.vx = Math.floor(Math.random() * 3) - 1;
+              sndBounce();
+              popPlayer();
+              addScore();
+            }
+            placeBall(b);
+            survivors.push(b);
+            return;
+          }
+          if (b.row > HIT_ROW) {
+            // 床に落ちたボールを一瞬見せてから消す
+            var drop = { el: makeBallEl() };
+            drop.el.style.left = laneX(b.lane) + '%';
+            drop.el.style.top = '84%';
+            setTimeout(function () { removeEl(drop); }, 420);
+            removeEl(b);
+            registerMiss();
+            return;
+          }
+          placeBall(b);
+          survivors.push(b);
+        });
+        balls = survivors;
+        if (state !== 'play') return;
+
+        // スコアに応じてボールを増やす（落として0個になったときの補充も兼ねる）
+        sinceSpawn++;
+        if (sinceSpawn >= 2 && balls.length < targetBalls()) {
+          spawnBall();
+          sinceSpawn = 0;
+        }
+      }
+
+      /* ============ よけジャンプ ============ */
+      var obstacles = [];        // {col, passed, el}
+      var JUMP_SEQ = [1, 2, 2, 1]; // ジャンプの高さの推移（段）
+      var playerH = 0;           // キャラの現在の高さ（0=地面）
+      var jumpPhase = -1;        // -1=ジャンプしていない
+      var nextGap = 3;           // 次の障害物までの間隔（tick数）
+      var groundTick = false;
+
+      function renderRunnerPlayer() {
+        playerEl.style.left = laneX(RUN_COL) + '%';
+        playerEl.style.top = (62 - playerH * 12) + '%';
+      }
+      function doJump() {
+        if (state !== 'play' || cur !== 'runner') return;
+        if (jumpPhase !== -1 || playerH !== 0) return;
+        jumpPhase = 1;
+        playerH = JUMP_SEQ[0];
+        renderRunnerPlayer();
+        ensureAudio();
+        sndJump();
+      }
+      function makeObstacleEl() {
+        var el = document.createElement('div');
+        el.className = 'seg obstacle';
+        el.innerHTML = Math.random() < 0.5 ? ROCK_SVG : BLOCK_SVG;
+        el.style.width = '12.5%';
+        field.appendChild(el);
+        return el;
+      }
+      function placeObstacle(o) {
+        o.el.style.left = laneX(o.col) + '%';
+        o.el.style.top = '74%';
+      }
+      function spawnObstacle() {
+        var o = { col: LANES, passed: false, el: makeObstacleEl() };
+        placeObstacle(o);
+        obstacles.push(o);
+      }
+      function tickRunner() {
+        // ジャンプの進行
+        if (jumpPhase >= 0) {
+          if (jumpPhase < JUMP_SEQ.length) {
+            playerH = JUMP_SEQ[jumpPhase];
+            jumpPhase++;
+          } else {
+            jumpPhase = -1;
+            playerH = 0;
+          }
+          renderRunnerPlayer();
+        }
+        var survivors = [];
+        obstacles.forEach(function (o) {
+          if (state !== 'play') { placeObstacle(o); survivors.push(o); return; }
+          o.col--;
+          if (o.col === RUN_COL && playerH === 0) {
+            // 地面にいる時にぶつかった
+            removeEl(o);
+            registerMiss();
+            return;
+          }
+          if (o.col === RUN_COL - 1 && !o.passed) {
+            o.passed = true;
+            sndClear();
+            addScore();
+          }
+          if (o.col < 0) { removeEl(o); return; }
+          placeObstacle(o);
+          survivors.push(o);
+        });
+        obstacles = survivors;
+        if (state !== 'play') return;
+
+        // 地面の目印を1tickごとにずらして流れを表現
+        groundTick = !groundTick;
+        groundEl.style.backgroundPosition = (groundTick ? '14px' : '0px') + ' 0';
+
+        // 出現（間隔は5〜7tickあけて、着地して跳び直せる余裕を持たせる）
+        sinceSpawn++;
+        if (sinceSpawn >= nextGap) {
+          spawnObstacle();
+          sinceSpawn = 0;
+          nextGap = 5 + Math.floor(Math.random() * 3);
+        }
+      }
+
+      /* ============ つりタイミング ============ */
+      var HOOK_COL = 2;                    // 針が垂れている列（中央）
+      var FISH_TOPS = [28, 39, 50, 61, 72]; // 魚の深さ（段ごとの上端%）
+      var fish = null;                     // {col, depth, topPct, caught, resolved, el}
+      var tsuriWait = 0;                   // 次の魚が出るまでのtick数
+
+      function makeFishEl() {
+        var el = document.createElement('div');
+        el.className = 'seg fish';
+        el.innerHTML = FISH_SVG;
+        el.style.width = '16%';
+        field.appendChild(el);
+        return el;
+      }
+      function placeFish() {
+        fish.el.style.left = laneX(fish.col) + '%';
+        fish.el.style.top = fish.topPct + '%';
+      }
+      function setHook(depth) {
+        // 糸の長さを魚の深さに合わせ、針が魚の口元に来るようにする
+        hookEl.style.height = (FISH_TOPS[depth] - 1.5) + '%';
+        hookEl.style.display = '';
+      }
+      function spawnFish() {
+        var depth = Math.floor(Math.random() * FISH_TOPS.length);
+        fish = {
+          col: LANES, depth: depth, topPct: FISH_TOPS[depth],
+          caught: false, resolved: false, el: makeFishEl()
+        };
+        placeFish();
+        setHook(depth);
+      }
+      function popFisher() {
+        fisherEl.classList.remove('catchpop');
+        void fisherEl.offsetWidth;
+        fisherEl.classList.add('catchpop');
+      }
+      function doReel() {
+        if (state !== 'play' || cur !== 'tsuri') return;
+        ensureAudio();
+        if (!fish || fish.caught || fish.resolved) { beep(440, 0.04, 'square', 0.03); return; }
+        if (fish.col === HOOK_COL) {
+          // 針の位置で押せた: 釣り上げ
+          fish.caught = true;
+          fish.el.classList.remove('at-hook');
+          sndCatch();
+          popFisher();
+          addScore();
+        } else {
+          // 早すぎ（まだ来ていない）: 驚いて逃げる
+          fish.resolved = true;
+          fish.el.classList.remove('at-hook');
+          fish.el.classList.add('escape');
+          registerMiss();
+        }
+      }
+      function tickTsuri() {
+        if (fish && fish.caught) {
+          // 釣れた魚は糸を伝って水面へ上がっていく
+          fish.topPct -= 16;
+          if (fish.topPct <= 5) {
+            removeEl(fish);
+            fish = null;
+            hookEl.style.display = 'none';
+            tsuriWait = 2;
+          } else {
+            placeFish();
+          }
+          return;
+        }
+        if (!fish) {
+          if (tsuriWait > 0) { tsuriWait--; return; }
+          spawnFish();
+          return;
+        }
+        fish.col -= fish.resolved ? 2 : 1;
+        if (!fish.resolved && fish.col < HOOK_COL) {
+          // 針を通り過ぎた: 逃げた
+          fish.resolved = true;
+          fish.el.classList.add('escape');
+          registerMiss();
+        }
+        if (fish.col < -1) {
+          removeEl(fish);
+          fish = null;
+          hookEl.style.display = 'none';
+          tsuriWait = 2;
+          return;
+        }
+        placeFish();
+        // 針の真下にいる間は点滅してタイミングを知らせる
+        fish.el.classList.toggle('at-hook', !fish.resolved && fish.col === HOOK_COL);
+      }
+
+      /* ============ かさぐるぐる ============ */
+      var KASA_MAXW = 10;                  // 傘に溜まる水滴の最大数
+      var KASA_STEPS = 9;                  // 通行人の歩行ステップ数（0..8、中央=4）
+      var KASA_CENTER = 4;
+      var kasaWater = 0;                   // 今たまっている水滴
+      var kasaFill = 0;                    // 次の水滴までのtick蓄積
+      var kasaSpawnWait = 0;               // 次の通行人までのtick数
+      var kasaSpinTimer = null;            // 回転アニメーションの終了タイマー
+      var persons = [];                    // {pos, dir, wet, el}
+
+      function personX(pos) { return (pos + 0.5) * (100 / KASA_STEPS); }
+      function kasaFillGap() { return Math.max(2, 5 - Math.floor(score / 18)); }
+      function kasaSpawnGap() { return Math.max(3, 7 - Math.floor(score / 15)); }
+
+      function renderKasa() {
+        kasaEl.innerHTML = kasaSvg(kasaWater);
+        kasaEl.classList.toggle('danger', kasaWater >= KASA_MAXW - 2);
+      }
+      function makePersonEl(dir) {
+        var el = document.createElement('div');
+        el.className = 'seg person';
+        el.innerHTML = PERSON_SVG;
+        el.style.width = '10.5%';
+        el.style.top = '56%';
+        if (dir < 0) el.style.transform = 'translate(-50%, 0) scaleX(-1)';
+        field.appendChild(el);
+        return el;
+      }
+      function placePerson(p) {
+        p.el.style.left = personX(p.pos) + '%';
+      }
+      function spawnPerson() {
+        var dir = Math.random() < 0.5 ? 1 : -1;
+        var pos = dir > 0 ? 0 : KASA_STEPS - 1;
+        for (var i = 0; i < persons.length; i++) {
+          if (Math.abs(persons[i].pos - pos) <= 1) return false;
+        }
+        var p = { pos: pos, dir: dir, wet: false, el: makePersonEl(dir) };
+        placePerson(p);
+        persons.push(p);
+        return true;
+      }
+      function splashFx(dir, centerPct) {
+        var el = document.createElement('div');
+        el.className = 'seg splashfx';
+        el.innerHTML = SPLASH_SVG;
+        el.style.width = '15%';
+        /* 傘の縁から円弧を描いて飛ぶ（centerPct指定時はその位置へ向けて飛ばす） */
+        var startX = dir < 0 ? 35 : 65;
+        var endX = centerPct != null ? centerPct : (dir < 0 ? 6 : 94);
+        var midX = (startX + endX) / 2;
+        el.style.left = startX + '%';
+        el.style.top = '31%';
+        el.style.opacity = '1';
+        field.appendChild(el);
+        if (el.animate) {
+          el.animate([
+            { left: startX + '%', top: '31%', opacity: 1 },
+            { left: midX + '%', top: '20%', opacity: 1, offset: 0.45 },
+            { left: endX + '%', top: '43%', opacity: 0 }
+          ], { duration: 400, easing: 'steps(7)', fill: 'forwards' });
+        } else {
+          el.style.transition = 'left .35s steps(6), top .35s steps(6), opacity .35s steps(6)';
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              el.style.left = endX + '%';
+              el.style.top = '43%';
+              el.style.opacity = '0';
+            });
+          });
+        }
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 460);
+      }
+      function doSpin(dir) {
+        if (state !== 'play' || cur !== 'kasa') return;
+        if (Date.now() < freezeUntil) return;
+        ensureAudio();
+        // 傘を回すアニメーション（連打されても前のタイマーを消して最初から再生）
+        var cls = dir < 0 ? 'spin-l' : 'spin-r';
+        kasaEl.classList.remove('spin-l', 'spin-r');
+        void kasaEl.offsetWidth;
+        kasaEl.classList.add(cls);
+        if (kasaSpinTimer) clearTimeout(kasaSpinTimer);
+        kasaSpinTimer = setTimeout(function () { kasaEl.classList.remove('spin-l', 'spin-r'); }, 400);
+        if (kasaWater <= 0) { beep(440, 0.04, 'square', 0.03); return; }
+        // その側にいる通行人を探す（中央で通り過ぎ中の人も両側とも危険）
+        var hit = null;
+        persons.forEach(function (p) {
+          var onSide = dir < 0 ? (p.pos <= KASA_CENTER) : (p.pos >= KASA_CENTER);
+          if (onSide && !p.wet) {
+            if (!hit || Math.abs(p.pos - KASA_CENTER) < Math.abs(hit.pos - KASA_CENTER)) hit = p;
+          }
+        });
+        var thrown = kasaWater;
+        kasaWater = 0;
+        renderKasa();
+        if (hit) {
+          // 人にかかってしまった
+          hit.wet = true;
+          hit.el.classList.add('wet');
+          splashFx(dir, personX(hit.pos));
+          registerMiss();
+        } else {
+          splashFx(dir);
+          /* 回転に合わせて、少し遅れてもう一波しぶきを飛ばす */
+          setTimeout(function () { if (state === 'play' && cur === 'kasa') splashFx(dir); }, 70);
+          sndSplash();
+          addScore(thrown);
+        }
+      }
+      function tickKasa() {
+        // 水滴がたまる（満杯のままさらにたまると溢れてミス）
+        kasaFill++;
+        if (kasaFill >= kasaFillGap()) {
+          kasaFill = 0;
+          if (kasaWater >= KASA_MAXW) {
+            kasaWater = 4;
+            renderKasa();
+            splashFx(-1);
+            splashFx(1);
+            registerMiss();
+            if (state !== 'play') return;
+          } else {
+            kasaWater++;
+            renderKasa();
+          }
+        }
+        // 通行人が歩く（濡れた人は足早に去る）
+        var survivors = [];
+        persons.forEach(function (p) {
+          p.pos += p.dir * (p.wet ? 2 : 1);
+          if (p.pos < 0 || p.pos >= KASA_STEPS) { removeEl(p); return; }
+          placePerson(p);
+          survivors.push(p);
+        });
+        persons = survivors;
+        // 通行人の出現
+        kasaSpawnWait--;
+        if (kasaSpawnWait <= 0) {
+          if (persons.length < 3 && spawnPerson()) {
+            kasaSpawnWait = kasaSpawnGap() + Math.floor(Math.random() * 3);
+          } else {
+            kasaSpawnWait = 1;
+          }
+        }
+      }
+
+      /* ============ 竹を切ってポン ============ */
+      var TAKE_X = 62;                     // 竹の横位置(%)
+      var TAKE_BASE = 78;                  // 一番下のセグメントの上端(%)
+      var TAKE_STEP = 8;                   // 1セグメントの高さ(%)
+      var CUT_LVL = 6;                     // 切る位置ラインの高さ（段）
+      var TOP_LVL = 10;                    // 先端がここまで届くとミス
+      var takeSegs = [];                   // {level, kind, isNode, isTip, el}
+      var takeGenIdx = 0;                  // 下から生えるセグメントの生成順
+      var takeSwingTimer = null;
+
+      function takeTop(level) { return TAKE_BASE - level * TAKE_STEP; }
+      function makeTakeSegEl() {
+        var el = document.createElement('div');
+        el.className = 'seg take-seg';
+        el.style.width = '13%';
+        el.style.height = TAKE_STEP + '%';
+        el.style.left = TAKE_X + '%';
+        field.appendChild(el);
+        return el;
+      }
+      function placeTakeSeg(s) { s.el.style.top = takeTop(s.level) + '%'; }
+      function addTakeSeg(level, kind) {
+        var seg = { level: level, kind: kind, isNode: kind === 'node', isTip: kind === 'tip', el: makeTakeSegEl() };
+        seg.el.innerHTML = kind === 'node' ? TAKE_NODE_SVG : kind === 'tip' ? TAKE_TIP_SVG : TAKE_PLAIN_SVG;
+        placeTakeSeg(seg);
+        takeSegs.push(seg);
+        return seg;
+      }
+      function nextTakeKind() {
+        var kinds = ['node', 'plain', 'plain'];
+        var k = kinds[takeGenIdx % 3];
+        takeGenIdx++;
+        return k;
+      }
+      function updateCutReady() {
+        var ready = false;
+        takeSegs.forEach(function (s) { if (s.isNode && s.level === CUT_LVL) ready = true; });
+        cutlineEl.classList.toggle('ready', ready);
+      }
+      function resetTake() {
+        takeSegs.forEach(removeEl);
+        takeSegs = [];
+        takeGenIdx = 0;
+        addTakeSeg(0, 'plain');
+        addTakeSeg(1, 'plain');
+        addTakeSeg(2, 'node');
+        addTakeSeg(3, 'tip');
+        updateCutReady();
+      }
+      function spawnFly(removed) {
+        if (!removed.length) return;
+        var n = removed.length;
+        var maxLvl = 0;
+        removed.forEach(function (s) { if (s.level > maxLvl) maxLvl = s.level; });
+        var sorted = removed.slice().sort(function (a, b) { return b.level - a.level; });
+        var el = document.createElement('div');
+        el.className = 'seg flypiece';
+        el.style.width = '13%';
+        el.style.height = (n * TAKE_STEP) + '%';
+        el.style.left = TAKE_X + '%';
+        el.style.top = takeTop(maxLvl) + '%';
+        var html = '';
+        sorted.forEach(function (s) {
+          html += '<div style="height:' + (100 / n) + '%">' + s.el.innerHTML + '</div>';
+        });
+        el.innerHTML = html;
+        field.appendChild(el);
+        if (el.animate) {
+          el.animate([
+            { transform: 'translate(-50%, 0) rotate(0deg)', opacity: 1 },
+            { transform: 'translate(30px, -46px) rotate(24deg)', opacity: 1, offset: 0.55 },
+            { transform: 'translate(78px, -84px) rotate(46deg)', opacity: 0 }
+          ], { duration: 480, easing: 'steps(8)', fill: 'forwards' });
+        }
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+      }
+      function slashFx() {
+        var el = document.createElement('div');
+        el.className = 'seg slashfx';
+        el.innerHTML = SLASH_SVG;
+        el.style.width = '11%';
+        el.style.left = (TAKE_X - 9) + '%';
+        el.style.top = (takeTop(CUT_LVL) + 1) + '%';
+        field.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+      }
+      function doCut() {
+        if (state !== 'play' || cur !== 'take') return;
+        if (Date.now() < freezeUntil) return;
+        ensureAudio();
+        takePlayerEl.classList.remove('swing');
+        void takePlayerEl.offsetWidth;
+        takePlayerEl.classList.add('swing');
+        if (takeSwingTimer) clearTimeout(takeSwingTimer);
+        takeSwingTimer = setTimeout(function () { takePlayerEl.classList.remove('swing'); }, 280);
+        slashFx();
+        var node = null;
+        takeSegs.forEach(function (s) { if (s.isNode && s.level === CUT_LVL) node = s; });
+        if (node) {
+          // ラインで切れた: 上の部分が飛んでいき、切った節が新しい先端になる
+          var removed = [];
+          var keep = [];
+          takeSegs.forEach(function (s) { if (s.level > CUT_LVL) removed.push(s); else keep.push(s); });
+          spawnFly(removed);
+          removed.forEach(removeEl);
+          takeSegs = keep;
+          node.isNode = false;
+          node.isTip = true;
+          node.kind = 'tip';
+          node.el.innerHTML = TAKE_CUTTIP_SVG;
+          sndPon();
+          addScore();
+          updateCutReady();
+        } else {
+          // 節がラインにない: 空振りでミス
+          registerMiss();
+        }
+      }
+      function tickTake() {
+        takeSegs.forEach(function (s) { s.level++; });
+        var hasBottom = false;
+        takeSegs.forEach(function (s) { if (s.level === 0) hasBottom = true; });
+        if (!hasBottom) addTakeSeg(0, nextTakeKind());
+        takeSegs.forEach(placeTakeSeg);
+        updateCutReady();
+        var tip = null;
+        takeSegs.forEach(function (s) { if (s.isTip) tip = s; });
+        if (tip && tip.level >= TOP_LVL) {
+          // 先端が画面の一番上まで届いてしまった
+          registerMiss();
+          if (state === 'play') resetTake();
+        }
+      }
+
+      /* ============ ゲーム進行（共通） ============ */
+      function clearItems() {
+        eggs.forEach(removeEl);
+        eggs = [];
+        balls.forEach(removeEl);
+        balls = [];
+        obstacles.forEach(removeEl);
+        obstacles = [];
+        if (fish) { removeEl(fish); fish = null; }
+        persons.forEach(removeEl);
+        persons = [];
+        takeSegs.forEach(removeEl);
+        takeSegs = [];
+        var flys = field.querySelectorAll('.flypiece, .slashfx');
+        for (var f = 0; f < flys.length; f++) { if (flys[f].parentNode) flys[f].parentNode.removeChild(flys[f]); }
+      }
+
+      function tick() {
+        if (state !== 'play') return;
+        if (Date.now() < freezeUntil) { schedule(); return; }
+        if (cur === 'tamago') tickTamago();
+        else if (cur === 'juggle') tickJuggle();
+        else if (cur === 'tsuri') tickTsuri();
+        else if (cur === 'kasa') tickKasa();
+        else if (cur === 'take') tickTake();
+        else tickRunner();
+        if (state === 'play') schedule();
+      }
+      function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(tick, tickMs);
+      }
+
+      function startGame() {
+        ensureAudio();
+        clearItems();
+        score = 0; misses = 0;
+        scoreNum.textContent = '0';
+        renderMiss();
+        playerLane = 2;
+        renderPlayer();
+        if (cur === 'runner') { jumpPhase = -1; playerH = 0; renderRunnerPlayer(); }
+        sinceSpawn = 99;
+        freezeUntil = 0;
+        updateSpeed();
+        state = 'play';
+        msgSelect.hidden = true;
+        msgTitle.hidden = true;
+        msgOver.hidden = true;
+        btnStart.innerHTML = 'GAME<br />リスタート';
+        sndStart();
+        if (cur === 'tamago') { spawnEgg(); sinceSpawn = 0; }
+        else if (cur === 'juggle') { spawnBall(); sinceSpawn = 0; }
+        else if (cur === 'tsuri') { tsuriWait = 1; hookEl.style.display = 'none'; }
+        else if (cur === 'kasa') { kasaWater = 0; kasaFill = 0; kasaSpawnWait = 2; renderKasa(); }
+        else if (cur === 'take') { resetTake(); }
+        else { nextGap = 3; sinceSpawn = 0; }
+        schedule();
+      }
+
+      function gameOver() {
+        state = 'over';
+        clearTimeout(timer);
+        overScore.textContent = 'SCORE ' + score + (score >= hiscores[cur] && score > 0 ? '　★ ハイスコア！' : '');
+        msgOver.hidden = false;
+        sndOver();
+      }
+
+      /* ============ ゲームセレクト ============ */
+      function renderSelect() {
+        ORDER.forEach(function (key, i) {
+          selEls[key].classList.toggle('on', i === selIndex);
+          selEls[key].querySelector('.hi').textContent = 'HI ' + hiscores[key];
+        });
+        var key = ORDER[selIndex];
+        hiNum.textContent = hiscores[key];
+        scoreNum.textContent = '0';
+        renderMissFor(key);
+      }
+
+      function showSelect() {
+        clearTimeout(timer);
+        clearItems();
+        state = 'select';
+        score = 0; misses = 0;
+        playerEl.style.display = 'none';
+        groundEl.style.display = 'none';
+        playerEl.style.filter = '';
+        waterEl.style.display = 'none';
+        fisherEl.style.display = 'none';
+        hookEl.style.display = 'none';
+        kasaEl.style.display = 'none';
+        cutlineEl.style.display = 'none';
+        takePlayerEl.style.display = 'none';
+        howtoEl.textContent = 'キーボードの ← → でも うごかせるよ';
+        ghosts.forEach(function (gel) { gel.style.display = 'none'; });
+        brandSub.textContent = 'CHIKUWA COLLECTION';
+        msgTitle.hidden = true;
+        msgOver.hidden = true;
+        msgSelect.hidden = false;
+        btnStart.innerHTML = 'GAME<br />スタート';
+        renderSelect();
+      }
+
+      /* ゴースト配置: 通常は全レーン、よけジャンプはジャンプの高さ分 */
+      function layoutGhosts(key) {
+        ghosts.forEach(function (gel, i) {
+          if (key === 'tsuri' || key === 'kasa' || key === 'take') {
+            gel.style.display = 'none';
+          } else if (key === 'runner') {
+            if (i < 3) {
+              gel.style.display = '';
+              gel.style.left = laneX(RUN_COL) + '%';
+              gel.style.top = (62 - i * 12) + '%';
+              gel.style.width = '19%';
+            } else {
+              gel.style.display = 'none';
+            }
+          } else {
+            gel.style.display = '';
+            gel.style.left = laneX(i) + '%';
+            gel.style.top = '62%';
+            gel.style.width = '19%';
+          }
+        });
+      }
+
+      function chooseGame(key) {
+        cur = key;
+        selIndex = ORDER.indexOf(key);
+        playerEl.innerHTML = GAMES[key].charSvg;
+        ghosts.forEach(function (gel) { gel.innerHTML = GAMES[key].charSvg; });
+        layoutGhosts(key);
+        playerEl.style.display = (key === 'tsuri' || key === 'kasa' || key === 'take') ? 'none' : '';
+        playerEl.style.width = '19%';
+        playerLane = 2;
+        renderPlayer();
+        if (key === 'runner') renderRunnerPlayer();
+        else playerEl.style.top = '62%';
+        groundEl.style.display = (key === 'runner' || key === 'kasa' || key === 'take') ? '' : 'none';
+        playerEl.style.filter = '';
+        waterEl.style.display = (key === 'tsuri') ? '' : 'none';
+        fisherEl.style.display = (key === 'tsuri') ? '' : 'none';
+        hookEl.style.display = 'none';
+        kasaEl.style.display = (key === 'kasa') ? '' : 'none';
+        if (key === 'kasa') { kasaWater = 0; renderKasa(); }
+        cutlineEl.style.display = (key === 'take') ? '' : 'none';
+        takePlayerEl.style.display = (key === 'take') ? '' : 'none';
+        if (key === 'take') { resetTake(); }
+        howtoEl.textContent = (key === 'runner')
+          ? 'ボタンか ↑・スペースで ジャンプ'
+          : (key === 'tsuri')
+            ? 'さかなが ハリに きたら ボタンを おそう'
+            : (key === 'kasa')
+              ? '◀ ▶ で かさを まわして みずを とばそう'
+              : (key === 'take')
+                ? 'ふしが ラインに きたら ◀ ▶ を おそう'
+                : 'キーボードの ← → でも うごかせるよ';
+        score = 0; misses = 0;
+        scoreNum.textContent = '0';
+        renderMiss();
+        hiNum.textContent = hiscores[key];
+        titleName.textContent = GAMES[key].name;
+        titleDesc.innerHTML = GAMES[key].desc;
+        brandSub.textContent = GAMES[key].sub;
+        state = 'title';
+        msgSelect.hidden = true;
+        msgOver.hidden = true;
+        msgTitle.hidden = false;
+        ensureAudio();
+        sndSelect();
+      }
+
+      /* ============ 操作 ============ */
+      function movePlayer(dir) {
+        if (state === 'select') {
+          selIndex = (selIndex + dir + ORDER.length) % ORDER.length;
+          renderSelect();
+          ensureAudio();
+          sndMove();
+          return;
+        }
+        if (state !== 'play') return;
+        if (cur === 'tsuri') { doReel(); return; }
+        if (cur === 'runner') { doJump(); return; }
+        if (cur === 'kasa') { doSpin(dir); return; }
+        if (cur === 'take') { doCut(); return; }
+        var next = playerLane + dir;
+        if (next < 0 || next >= LANES) return;
+        playerLane = next;
+        renderPlayer();
+        ensureAudio();
+        sndMove();
+      }
+
+      function bindMove(el, dir) {
+        el.addEventListener('pointerdown', function (ev) {
+          ev.preventDefault();
+          el.classList.add('pressed');
+          movePlayer(dir);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) {
+          el.addEventListener(t, function () { el.classList.remove('pressed'); });
+        });
+        el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      }
+      bindMove(btnLeft, -1);
+      bindMove(btnRight, 1);
+
+      btnStart.addEventListener('click', function () {
+        ensureAudio();
+        if (state === 'select') chooseGame(ORDER[selIndex]);
+        else startGame();
+      });
+      btnSelect.addEventListener('click', function () {
+        ensureAudio();
+        sndSelect();
+        showSelect();
+      });
+      btnSound.addEventListener('click', function () {
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? '音 ON' : '音 OFF';
+        if (soundOn) { ensureAudio(); beep(1046, 0.06, 'square', 0.06); }
+      });
+
+      ORDER.forEach(function (key) {
+        selEls[key].addEventListener('click', function () { chooseGame(key); });
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowLeft')  { ev.preventDefault(); if (!ev.repeat) movePlayer(-1); }
+        if (ev.key === 'ArrowRight') { ev.preventDefault(); if (!ev.repeat) movePlayer(1); }
+        if (ev.key === 'ArrowUp' && state === 'play' && cur === 'runner') {
+          ev.preventDefault(); if (!ev.repeat) doJump();
+        }
+        if (ev.key === 'ArrowUp' && state === 'play' && cur === 'tsuri') {
+          ev.preventDefault(); if (!ev.repeat) doReel();
+        }
+        if (ev.key === 'ArrowUp' && state === 'play' && cur === 'take') {
+          ev.preventDefault(); if (!ev.repeat) doCut();
+        }
+        if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && state === 'select') {
+          ev.preventDefault(); if (!ev.repeat) movePlayer(1);
+        }
+        if (ev.key === ' ' || ev.key === 'Enter') {
+          if (state === 'select') { ev.preventDefault(); chooseGame(ORDER[selIndex]); }
+          else if (state === 'play' && cur === 'runner' && ev.key === ' ') { ev.preventDefault(); if (!ev.repeat) doJump(); }
+          else if (state === 'play' && cur === 'tsuri' && ev.key === ' ') { ev.preventDefault(); if (!ev.repeat) doReel(); }
+          else if (state === 'play' && cur === 'take' && ev.key === ' ') { ev.preventDefault(); if (!ev.repeat) doCut(); }
+          else if (state !== 'play') { ev.preventDefault(); startGame(); }
+        }
+      });
+
+      // 画面のダブルタップ拡大などを防止
+      document.addEventListener('touchmove', function (ev) { ev.preventDefault(); }, { passive: false });
+      document.addEventListener('gesturestart', function (ev) { ev.preventDefault(); });
+
+      /* ============ 初期表示: ゲームセレクト ============ */
+      renderPlayer();
+      showSelect();
+    </script>
+  
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+
+<style>
+#upd-btn{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:999;
+ background:rgba(40,42,40,.82);color:#e8e4da;border:1px solid rgba(255,255,255,.35);border-radius:999px;
+ font-size:11px;padding:6px 12px;opacity:.9}
+#upd-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 52px);
+ z-index:999;background:rgba(40,42,40,.92);color:#fff;font-size:12px;padding:8px 14px;border-radius:10px;
+ display:none;max-width:88vw;text-align:center}
+</style>
+<button id="upd-btn" type="button">更新を確認</button>
+<div id="upd-toast"></div>
+<script>
+(function(){
+  var btn=document.getElementById("upd-btn"), toast=document.getElementById("upd-toast"), timer=null;
+  function show(msg,ms){ toast.textContent=msg; toast.style.display="block";
+    if(timer) clearTimeout(timer); if(ms!==0) timer=setTimeout(function(){toast.style.display="none";}, ms||3500); }
+  var refreshing=false;
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(refreshing) return; refreshing=true; show("更新しました。再読み込みします",0); location.reload();
+    });
+  }
+  btn.addEventListener("click", async function(){
+    if(!("serviceWorker" in navigator)){ show("この端末では更新ボタンが使えません"); return; }
+    if(!navigator.onLine){ show("オフライン中は更新できません。ネットにつないでから押してね"); return; }
+    show("更新を確認中…",0);
+    try{
+      var reg = await navigator.serviceWorker.getRegistration();
+      if(!reg){ show("まだ準備中です。少し待ってからもう一度押してね"); return; }
+      await reg.update();
+      if(reg.installing || reg.waiting){
+        show("新しい版が来ています。入れ替え中…",0);
+        if(reg.waiting && reg.waiting.postMessage) reg.waiting.postMessage("SKIP_WAITING");
+      } else {
+        show("最新版です");
+      }
+    }catch(e){ show("確認できませんでした。電波のいいところでもう一度"); }
+  });
+})();
+</script>
+</body>
+</html>

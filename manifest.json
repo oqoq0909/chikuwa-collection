@@ -1,0 +1,13 @@
+{
+  "name": "ちくわコレクション",
+  "short_name": "ちくわコレクション",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d6d1c4",
+  "theme_color": "#d6d1c4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
