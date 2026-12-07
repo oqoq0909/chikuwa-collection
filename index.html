@@ -154,6 +154,21 @@
       .cutline.ready .cl-l, .cutline.ready .cl-r, .cutline.ready .cl-tag { color: #2c3125; }
       .flypiece { z-index: 4; pointer-events: none; }
       .slashfx { z-index: 4; pointer-events: none; }
+      /* もぐらポン */
+      .mogura-hole { z-index: 1; }
+      .mogura-mole { z-index: 2; transition: top .12s steps(3); }
+      .mogura-mole.pop { animation: pop .18s steps(2) 1; }
+      .player.mogura-player .hammer-arm {
+        transform-box: view-box; transform-origin: 76px 42px;
+      }
+      .player.mogura-player.swing .hammer-arm { animation: hammerSwing .28s steps(3) 1; }
+      @keyframes hammerSwing {
+        0% { transform: rotate(0deg); } 40% { transform: rotate(58deg); } 100% { transform: rotate(0deg); }
+      }
+      .player.mogura-player.swing { animation: hammerBody .28s steps(3) 1; }
+      @keyframes hammerBody {
+        0% { margin-top: 0; } 40% { margin-top: 5px; } 100% { margin-top: 0; }
+      }
       .hookwrap { position: absolute; z-index: 2; transform: translateX(-50%); width: 16px; }
       .hookline {
         position: absolute; left: 50%; top: 0; bottom: 11px; width: 2px; margin-left: -1px;
@@ -185,10 +200,10 @@
       #msgSelect .small { line-height: 1.45; }
 
       /* ゲームセレクト */
-      .sel-list { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 300px; margin: 2px 0; }
+      .sel-list { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 300px; margin: 1px 0; }
       .sel-item {
         display: flex; align-items: center; gap: 8px;
-        padding: clamp(3px, 1.3vw, 6px) 12px;
+        padding: clamp(2px, 1vw, 4px) 12px;
         border: 2px solid rgba(44,49,37,.55); border-radius: 8px;
         font-size: clamp(13.5px, 4.4vw, 16px); letter-spacing: .06em; text-align: left; line-height: 1.15;
         cursor: pointer; touch-action: manipulation;
@@ -365,6 +380,9 @@
               </div>
               <div class="sel-item" id="sel-take" role="button" aria-label="竹を切ってポンを選ぶ">
                 <span class="cur">▶</span><span>竹を切ってポン</span><span class="hi">HI 0</span>
+              </div>
+              <div class="sel-item" id="sel-mogura" role="button" aria-label="もぐらポンを選ぶ">
+                <span class="cur">▶</span><span>もぐらポン</span><span class="hi">HI 0</span>
               </div>
             </div>
             <div class="small">◀ ▶ で えらんで<br />GAME ボタンで けってい</div>
@@ -597,6 +615,62 @@
         '<rect x="10" y="18" width="20" height="6" rx="3" fill="' + INK + '"/>' +
         '<rect x="10" y="42" width="20" height="6" rx="3" fill="' + INK + '"/>' +
         '</svg>';
+      /* もぐらポン: ハンマーを持つちくわまん（共通ボディ＋右手に木づち） */
+      var MOGURA_CHAR_SVG =
+        '<svg viewBox="0 0 120 104" aria-hidden="true">' +
+        '<g class="hammer-arm">' +
+        '<path d="M74 44 L99 21" stroke="' + INK + '" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+        '<rect x="83" y="4" width="37" height="17" rx="5" fill="' + INK + '"/>' +
+        '<rect x="99" y="4" width="4.5" height="17" fill="#a3ab91" opacity="0.65"/>' +
+        '</g>' +
+        CHIKUWA_BODY +
+        '</svg>';
+      /* もぐらポン: 穴（土の穴） */
+      var HOLE_SVG =
+        '<svg viewBox="0 0 80 26" aria-hidden="true">' +
+        '<circle cx="10" cy="18" r="3" fill="' + INK + '"/>' +
+        '<circle cx="71" cy="19" r="2.4" fill="' + INK + '"/>' +
+        '<ellipse cx="40" cy="15" rx="36" ry="9" fill="' + INK + '"/>' +
+        '<ellipse cx="40" cy="13.5" rx="21" ry="4.6" fill="#a7ae94"/>' +
+        '<ellipse cx="40" cy="14.5" rx="15" ry="3.2" fill="' + INK + '"/>' +
+        '</svg>';
+      /* もぐらポン: モグラ（gold=金色, hit=やられた顔で星の目） */
+      function moleSvg(gold, hit) {
+        var body = gold ? '#dfba3d' : INK;
+        var snout = gold ? '#f2dd8e' : '#a7ae94';
+        var eyeC = gold ? INK : '#a7ae94';
+        var star = function (cx) {
+          return '<polygon points="' + cx + ',23 ' + (cx + 2.2) + ',28.4 ' + (cx + 7.6) + ',28.6 ' + (cx + 3.4) + ',32 ' + (cx + 5) + ',37.2 ' + cx + ',34.2 ' + (cx - 5) + ',37.2 ' + (cx - 3.4) + ',32 ' + (cx - 7.6) + ',28.6 ' + (cx - 2.2) + ',28.4" fill="' + eyeC + '"/>';
+        };
+        var s = '<svg viewBox="0 0 80 72" aria-hidden="true">';
+        if (gold && !hit) {
+          s += '<path d="M12 6 L15 12 L9 10 M68 6 L65 12 L71 10 M40 0 L41 7 L35 3" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+        }
+        s += '<circle cx="17" cy="24" r="9.5" fill="' + body + '" stroke="' + INK + '" stroke-width="2.6"/>';
+        s += '<circle cx="63" cy="24" r="9.5" fill="' + body + '" stroke="' + INK + '" stroke-width="2.6"/>';
+        s += '<path d="M40 9 C57 9 67 24 67 41 C67 57 56 65 40 65 C24 65 13 57 13 41 C13 24 23 9 40 9 Z" fill="' + body + '" stroke="' + INK + '" stroke-width="3"/>';
+        if (hit) {
+          s += star(28) + star(52);
+          s += '<path d="M31 56 q3 -3.4 6 0 q3 3.4 6 0 q3 -3.4 6 0" stroke="' + eyeC + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+        } else {
+          s += '<circle cx="28" cy="30" r="3.6" fill="' + eyeC + '"/>';
+          s += '<circle cx="52" cy="30" r="3.6" fill="' + eyeC + '"/>';
+          s += '<path d="M33 57 q7 3.4 14 0" stroke="' + eyeC + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+        }
+        s += '<ellipse cx="40" cy="47" rx="13.5" ry="8.6" fill="' + snout + '"/>';
+        s += '<ellipse cx="40" cy="43.5" rx="5.8" ry="3.8" fill="' + INK + '"/>';
+        if (!hit) s += '<rect x="36.4" y="52" width="7.2" height="6.4" rx="1.4" fill="' + snout + '" stroke="' + INK + '" stroke-width="1.4"/>';
+        s += '</svg>';
+        return s;
+      }
+      var MINI_MOLE =
+        '<svg viewBox="0 0 80 72" aria-hidden="true">' +
+        '<circle cx="17" cy="24" r="9.5" fill="' + INK + '"/>' +
+        '<circle cx="63" cy="24" r="9.5" fill="' + INK + '"/>' +
+        '<path d="M40 9 C57 9 67 24 67 41 C67 57 56 65 40 65 C24 65 13 57 13 41 C13 24 23 9 40 9 Z" fill="' + INK + '"/>' +
+        '<circle cx="28" cy="30" r="3.4" fill="#a7ae94"/><circle cx="52" cy="30" r="3.4" fill="#a7ae94"/>' +
+        '<ellipse cx="40" cy="47" rx="13" ry="8.4" fill="#a7ae94"/>' +
+        '</svg>';
       /* ============ ゲーム定義 ============ */
       var GAMES = {
         tamago: {
@@ -646,9 +720,17 @@
           hsKey: 'take-pon-hiscore',
           charSvg: TAKE_CHAR_SVG,
           missIcon: MINI_BAMBOO
+        },
+        mogura: {
+          name: 'もぐらポン',
+          sub: 'MOGURA PON',
+          desc: 'モグラが かおを だしたら ◀ ▶ で そこへ うごこう<br />あたまの うえに くると ハンマーで ポン！<br />きんいろは 3てん・3かい ミスで ゲームオーバー',
+          hsKey: 'mogura-pon-hiscore',
+          charSvg: MOGURA_CHAR_SVG,
+          missIcon: MINI_MOLE
         }
       };
-      var ORDER = ['tamago', 'juggle', 'runner', 'tsuri', 'kasa', 'take'];
+      var ORDER = ['tamago', 'juggle', 'runner', 'tsuri', 'kasa', 'take', 'mogura'];
 
       /* ============ DOM ============ */
       var field     = document.getElementById('field');
@@ -674,7 +756,8 @@
         runner: document.getElementById('sel-runner'),
         tsuri: document.getElementById('sel-tsuri'),
         kasa: document.getElementById('sel-kasa'),
-        take: document.getElementById('sel-take')
+        take: document.getElementById('sel-take'),
+        mogura: document.getElementById('sel-mogura')
       };
 
       /* レーン中心(%) と 行の上端(%) */
@@ -757,6 +840,26 @@
       takePlayerEl.style.display = 'none';
       field.appendChild(takePlayerEl);
 
+      /* もぐらポン用: 穴×5・モグラ */
+      var holeEls = [];
+      for (var h = 0; h < LANES; h++) {
+        var holeEl = document.createElement('div');
+        holeEl.className = 'seg mogura-hole';
+        holeEl.innerHTML = HOLE_SVG;
+        holeEl.style.width = '17%';
+        holeEl.style.left = laneX(h) + '%';
+        holeEl.style.top = '76%';
+        holeEl.style.display = 'none';
+        field.appendChild(holeEl);
+        holeEls.push(holeEl);
+      }
+      var moleEl = document.createElement('div');
+      moleEl.className = 'seg mogura-mole';
+      moleEl.style.width = '15%';
+      moleEl.style.top = '58%';
+      moleEl.style.display = 'none';
+      field.appendChild(moleEl);
+
       /* ============ 音（WebAudio ビープ） ============ */
       var audioCtx = null;
       var soundOn = true;
@@ -787,6 +890,12 @@
       function sndClear() { beep(1318, 0.05, 'square', 0.06); beep(1760, 0.07, 'square', 0.06, 0.05); }
       function sndSplash(){ beep(1318, 0.04, 'square', 0.05); beep(880, 0.05, 'square', 0.05, 0.04); beep(587, 0.07, 'square', 0.05, 0.09); }
       function sndPon()  { beep(1046, 0.05, 'square', 0.05); beep(1568, 0.07, 'triangle', 0.09, 0.02); beep(2093, 0.11, 'triangle', 0.08, 0.07); }
+      function sndBonk(gold) {
+        beep(220, 0.07, 'square', 0.08);
+        beep(1318, 0.06, 'square', 0.06, 0.05);
+        if (gold) { beep(1760, 0.07, 'square', 0.06, 0.11); beep(2349, 0.1, 'square', 0.06, 0.17); }
+        else beep(1760, 0.08, 'square', 0.06, 0.11);
+      }
       function sndMiss()  { beep(196, 0.22, 'sawtooth', 0.08); beep(147, 0.28, 'sawtooth', 0.08, 0.1); }
       function sndStart() { beep(784, 0.07, 'square', 0.06); beep(1175, 0.1, 'square', 0.06, 0.08); }
       function sndOver()  {
@@ -848,6 +957,7 @@
         else if (cur === 'tsuri') tickMs = Math.max(200, 460 - score * 8);
         else if (cur === 'kasa') tickMs = Math.max(230, 440 - score * 2);
         else if (cur === 'take') tickMs = Math.max(200, 470 - score * 7);
+        else if (cur === 'mogura') tickMs = 110;
         else tickMs = Math.max(190, 430 - score * 6);
       }
       function popPlayer() {
@@ -1469,6 +1579,71 @@
         }
       }
 
+      /* ============ もぐらポン ============ */
+      var mogura = null;               // {lane, gold, phase:'up'|'hit', until}
+      var moguraNextAt = 0;            // 次のモグラが出る時刻（phaseなしのとき有効）
+      var moguraSwingTimer = null;
+      function moguraStayMs() { return Math.max(620, 1550 - score * 38); }
+      function moguraGapMs()  { return Math.max(320, 880 - score * 22); }
+
+      function hideMole() {
+        moleEl.style.display = 'none';
+        mogura = null;
+      }
+      function spawnMole() {
+        var lane = Math.floor(Math.random() * LANES);
+        var gold = Math.random() < 0.14;
+        mogura = { lane: lane, gold: gold, phase: 'up', until: Date.now() + moguraStayMs() };
+        moleEl.innerHTML = moleSvg(gold, false);
+        moleEl.style.left = laneX(lane) + '%';
+        moleEl.style.top = '58%';
+        moleEl.style.display = '';
+        moleEl.classList.remove('pop');
+        void moleEl.offsetWidth;
+        moleEl.classList.add('pop');
+        // 出た瞬間にプレイヤーがその穴にいたら、そのまま叩く
+        checkMoguraHit();
+      }
+      function checkMoguraHit() {
+        if (state !== 'play' || cur !== 'mogura') return;
+        if (!mogura || mogura.phase !== 'up') return;
+        if (mogura.lane !== playerLane) return;
+        // ヒット: ハンマーを振り下ろし、やられた顔で引っ込む
+        mogura.phase = 'hit';
+        mogura.until = Date.now() + 400;
+        moleEl.innerHTML = moleSvg(mogura.gold, true);
+        playerEl.classList.remove('swing');
+        void playerEl.offsetWidth;
+        playerEl.classList.add('swing');
+        if (moguraSwingTimer) clearTimeout(moguraSwingTimer);
+        moguraSwingTimer = setTimeout(function () { playerEl.classList.remove('swing'); }, 320);
+        sndBonk(mogura.gold);
+        addScore(mogura.gold ? 3 : 1);
+      }
+      function tickMogura() {
+        var now = Date.now();
+        if (!mogura) {
+          if (now >= moguraNextAt) spawnMole();
+          return;
+        }
+        if (mogura.phase === 'hit') {
+          if (now >= mogura.until) {
+            hideMole();
+            moguraNextAt = now + moguraGapMs();
+          }
+          return;
+        }
+        // 顔を出している間、プレイヤーが重なったら叩く（移動時の判定と二重に見る）
+        checkMoguraHit();
+        if (!mogura || mogura.phase !== 'up') return;
+        if (now >= mogura.until) {
+          // 叩かれずに引っ込んだ: ミス
+          hideMole();
+          moguraNextAt = now + moguraGapMs() + 380;
+          registerMiss();
+        }
+      }
+
       /* ============ ゲーム進行（共通） ============ */
       function clearItems() {
         eggs.forEach(removeEl);
@@ -1482,6 +1657,9 @@
         persons = [];
         takeSegs.forEach(removeEl);
         takeSegs = [];
+        hideMole();
+        if (moguraSwingTimer) { clearTimeout(moguraSwingTimer); moguraSwingTimer = null; }
+        playerEl.classList.remove('swing');
         var flys = field.querySelectorAll('.flypiece, .slashfx');
         for (var f = 0; f < flys.length; f++) { if (flys[f].parentNode) flys[f].parentNode.removeChild(flys[f]); }
       }
@@ -1494,6 +1672,7 @@
         else if (cur === 'tsuri') tickTsuri();
         else if (cur === 'kasa') tickKasa();
         else if (cur === 'take') tickTake();
+        else if (cur === 'mogura') tickMogura();
         else tickRunner();
         if (state === 'play') schedule();
       }
@@ -1525,6 +1704,7 @@
         else if (cur === 'tsuri') { tsuriWait = 1; hookEl.style.display = 'none'; }
         else if (cur === 'kasa') { kasaWater = 0; kasaFill = 0; kasaSpawnWait = 2; renderKasa(); }
         else if (cur === 'take') { resetTake(); }
+        else if (cur === 'mogura') { hideMole(); moguraNextAt = Date.now() + 550; }
         else { nextGap = 3; sinceSpawn = 0; }
         schedule();
       }
@@ -1563,6 +1743,9 @@
         kasaEl.style.display = 'none';
         cutlineEl.style.display = 'none';
         takePlayerEl.style.display = 'none';
+        holeEls.forEach(function (hel) { hel.style.display = 'none'; });
+        moleEl.style.display = 'none';
+        playerEl.classList.remove('mogura-player', 'swing');
         howtoEl.textContent = 'キーボードの ← → でも うごかせるよ';
         ghosts.forEach(function (gel) { gel.style.display = 'none'; });
         brandSub.textContent = 'CHIKUWA COLLECTION';
@@ -1578,6 +1761,11 @@
         ghosts.forEach(function (gel, i) {
           if (key === 'tsuri' || key === 'kasa' || key === 'take') {
             gel.style.display = 'none';
+          } else if (key === 'mogura') {
+            gel.style.display = '';
+            gel.style.left = laneX(i) + '%';
+            gel.style.top = '30%';
+            gel.style.width = '19%';
           } else if (key === 'runner') {
             if (i < 3) {
               gel.style.display = '';
@@ -1607,8 +1795,10 @@
         playerLane = 2;
         renderPlayer();
         if (key === 'runner') renderRunnerPlayer();
+        else if (key === 'mogura') playerEl.style.top = '30%';
         else playerEl.style.top = '62%';
-        groundEl.style.display = (key === 'runner' || key === 'kasa' || key === 'take') ? '' : 'none';
+        playerEl.classList.toggle('mogura-player', key === 'mogura');
+        groundEl.style.display = (key === 'runner' || key === 'kasa' || key === 'take' || key === 'mogura') ? '' : 'none';
         playerEl.style.filter = '';
         waterEl.style.display = (key === 'tsuri') ? '' : 'none';
         fisherEl.style.display = (key === 'tsuri') ? '' : 'none';
@@ -1618,6 +1808,9 @@
         cutlineEl.style.display = (key === 'take') ? '' : 'none';
         takePlayerEl.style.display = (key === 'take') ? '' : 'none';
         if (key === 'take') { resetTake(); }
+        holeEls.forEach(function (hel) { hel.style.display = (key === 'mogura') ? '' : 'none'; });
+        moleEl.style.display = 'none';
+        if (key === 'mogura') { hideMole(); }
         howtoEl.textContent = (key === 'runner')
           ? 'ボタンか ↑・スペースで ジャンプ'
           : (key === 'tsuri')
@@ -1626,7 +1819,9 @@
               ? '◀ ▶ で かさを まわして みずを とばそう'
               : (key === 'take')
                 ? 'ふしが ラインに きたら ◀ ▶ を おそう'
-                : 'キーボードの ← → でも うごかせるよ';
+                : (key === 'mogura')
+                  ? '◀ ▶ で モグラの あなへ うごくと ポン！'
+                  : 'キーボードの ← → でも うごかせるよ';
         score = 0; misses = 0;
         scoreNum.textContent = '0';
         renderMiss();
@@ -1662,6 +1857,7 @@
         renderPlayer();
         ensureAudio();
         sndMove();
+        if (cur === 'mogura') checkMoguraHit();
       }
 
       function bindMove(el, dir) {
