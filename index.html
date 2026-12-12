@@ -270,6 +270,13 @@
         text-align: center; font-size: 11px; color: #7a7462;
         letter-spacing: .08em; padding: 2px 0 0; line-height: 1.6;
       }
+      .bgm-row {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 4px 0 0; color: #7a7462; font-size: 11px; letter-spacing: .12em;
+      }
+      .bgm-row input[type="range"] {
+        width: 130px; accent-color: #b33727; touch-action: pan-x;
+      }
       @media (max-width: 360px) {
         .round-btn { width: 80px; height: 80px; font-size: 26px; }
         .small-btn { min-width: 84px; font-size: 13px; padding: 8px 10px; }
@@ -415,6 +422,12 @@
         <button class="round-btn" id="btnRight" aria-label="右へ移動">
           <span>▶</span><span class="cap">RIGHT</span>
         </button>
+      </div>
+
+      <div class="bgm-row">
+        <span>BGM</span>
+        <input type="range" id="bgmVol" min="0" max="100" step="1" value="25" aria-label="BGMの音量" />
+        <span id="bgmVolNum">25</span>
       </div>
 
       <div class="howto" id="howto">キーボードの ← → でも うごかせるよ</div>
@@ -904,6 +917,121 @@
         beep(330, 0.14, 'square', 0.07, 0.30);
         beep(262, 0.34, 'square', 0.07, 0.45);
       }
+
+      /* ============ BGM（ACE Music生成・ループ加工済み） ============ */
+      var BGM_FILES = {
+        title: 'bgm/bgm_title.mp3',
+        gameplay: 'bgm/bgm_gameplay.mp3',
+        relaxed: 'bgm/bgm_relaxed.mp3'
+      };
+      var bgmBuffers = {};
+      var bgmLoading = {};
+      var bgmSource = null;      // 再生中の BufferSource
+      var bgmGainNode = null;    // 曲ごとのゲイン（クロスフェード用）
+      var bgmMaster = null;      // 音量スライダー用マスターゲイン
+      var bgmCurrent = null;     // 'title' | 'gameplay' | 'relaxed'
+      var bgmStarted = false;    // 最初の操作後に true
+      var bgmVol = 25;           // 0-100、初期は小さめ
+      try {
+        var savedVol = parseInt(localStorage.getItem('chikuwa-bgm-vol'), 10);
+        if (!isNaN(savedVol)) bgmVol = Math.max(0, Math.min(100, savedVol));
+      } catch (e) {}
+      var bgmVolEl = document.getElementById('bgmVol');
+      var bgmVolNumEl = document.getElementById('bgmVolNum');
+      if (bgmVolEl) { bgmVolEl.value = bgmVol; bgmVolNumEl.textContent = bgmVol; }
+
+      function bgmTargetGain() {
+        return soundOn ? (bgmVol / 100) * 0.9 : 0;
+      }
+      function bgmApplyVolume() {
+        if (bgmMaster && audioCtx) {
+          bgmMaster.gain.setTargetAtTime(bgmTargetGain(), audioCtx.currentTime, 0.05);
+        }
+      }
+      if (bgmVolEl) {
+        bgmVolEl.addEventListener('input', function () {
+          bgmVol = parseInt(bgmVolEl.value, 10) || 0;
+          bgmVolNumEl.textContent = bgmVol;
+          try { localStorage.setItem('chikuwa-bgm-vol', String(bgmVol)); } catch (e) {}
+          ensureAudio();
+          bgmStarted = true;
+          bgmApplyVolume();
+          bgmSync();
+        });
+      }
+      function bgmLoad(key) {
+        if (bgmBuffers[key]) return Promise.resolve(bgmBuffers[key]);
+        if (bgmLoading[key]) return bgmLoading[key];
+        bgmLoading[key] = fetch(BGM_FILES[key])
+          .then(function (r) {
+            if (!r.ok) throw new Error('no mp3');
+            return r.arrayBuffer();
+          })
+          .catch(function () {
+            // GitHub Pages版はmp3をbase64テキストで置いている
+            return fetch(BGM_FILES[key] + '.b64')
+              .then(function (r) { return r.text(); })
+              .then(function (t) {
+                var bin = atob(t.replace(/\s/g, ''));
+                var bytes = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return bytes.buffer;
+              });
+          })
+          .then(function (buf) { return audioCtx.decodeAudioData(buf); })
+          .then(function (decoded) { bgmBuffers[key] = decoded; return decoded; })
+          .catch(function () { bgmLoading[key] = null; return null; });
+        return bgmLoading[key];
+      }
+      function bgmPlay(key) {
+        if (!audioCtx || bgmCurrent === key) return;
+        bgmCurrent = key;
+        bgmLoad(key).then(function (buffer) {
+          if (!buffer || bgmCurrent !== key || !bgmStarted) return;
+          if (!bgmMaster) {
+            bgmMaster = audioCtx.createGain();
+            bgmMaster.gain.value = bgmTargetGain();
+            bgmMaster.connect(audioCtx.destination);
+          }
+          var now = audioCtx.currentTime;
+          var fade = 0.6;
+          if (bgmSource && bgmGainNode) {
+            var oldSrc = bgmSource, oldGain = bgmGainNode;
+            oldGain.gain.setTargetAtTime(0, now, fade / 3);
+            setTimeout(function () { try { oldSrc.stop(); } catch (e) {} }, fade * 1000 + 100);
+          }
+          var src = audioCtx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+          var g = audioCtx.createGain();
+          g.gain.setValueAtTime(0, now);
+          g.gain.setTargetAtTime(1, now, fade / 3);
+          src.connect(g); g.connect(bgmMaster);
+          src.start();
+          bgmSource = src;
+          bgmGainNode = g;
+          // 他の曲も裏で読み込んでおく
+          Object.keys(BGM_FILES).forEach(function (k) { if (k !== key) bgmLoad(k); });
+        });
+      }
+      function bgmSync() {
+        if (!bgmStarted || !audioCtx) return;
+        var key = (state === 'play') ? 'gameplay'
+                : (state === 'over') ? 'relaxed' : 'title';
+        bgmPlay(key);
+        bgmApplyVolume();
+      }
+      function bgmKick() {
+        ensureAudio();
+        if (!bgmStarted) { bgmStarted = true; bgmSync(); }
+      }
+      document.addEventListener('pointerdown', bgmKick);
+      document.addEventListener('keydown', bgmKick);
+      document.addEventListener('visibilitychange', function () {
+        if (!audioCtx) return;
+        if (document.hidden) audioCtx.suspend();
+        else if (bgmStarted) audioCtx.resume();
+      });
 
       /* ============ 共通の状態 ============ */
       var state = 'select';      // select | title | play | over
@@ -1698,6 +1826,7 @@
         msgTitle.hidden = true;
         msgOver.hidden = true;
         btnStart.innerHTML = 'GAME<br />リスタート';
+        bgmSync();
         sndStart();
         if (cur === 'tamago') { spawnEgg(); sinceSpawn = 0; }
         else if (cur === 'juggle') { spawnBall(); sinceSpawn = 0; }
@@ -1714,6 +1843,7 @@
         clearTimeout(timer);
         overScore.textContent = 'SCORE ' + score + (score >= hiscores[cur] && score > 0 ? '　★ ハイスコア！' : '');
         msgOver.hidden = false;
+        bgmSync();
         sndOver();
       }
 
@@ -1754,6 +1884,7 @@
         msgSelect.hidden = false;
         btnStart.innerHTML = 'GAME<br />スタート';
         renderSelect();
+        bgmSync();
       }
 
       /* ゴースト配置: 通常は全レーン、よけジャンプはジャンプの高さ分 */
@@ -1834,6 +1965,7 @@
         msgOver.hidden = true;
         msgTitle.hidden = false;
         ensureAudio();
+        bgmSync();
         sndSelect();
       }
 
@@ -1887,7 +2019,8 @@
       btnSound.addEventListener('click', function () {
         soundOn = !soundOn;
         btnSound.textContent = soundOn ? '音 ON' : '音 OFF';
-        if (soundOn) { ensureAudio(); beep(1046, 0.06, 'square', 0.06); }
+        bgmApplyVolume();
+        if (soundOn) { ensureAudio(); bgmStarted = true; bgmSync(); beep(1046, 0.06, 'square', 0.06); }
       });
 
       ORDER.forEach(function (key) {
