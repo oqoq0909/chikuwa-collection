@@ -1,4 +1,4 @@
-const CACHE = "chikuwa-collection-v20";
+const CACHE = "chikuwa-collection-v21";
 const ASSETS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const BGM_ASSETS = ["bgm/bgm_title.mp3", "bgm/bgm_gameplay.mp3", "bgm/bgm_relaxed.mp3", "bgm/bgm_title.mp3.b64", "bgm/bgm_gameplay.mp3.b64", "bgm/bgm_relaxed.mp3.b64"];
 self.addEventListener("install", (e) => {

@@ -426,8 +426,8 @@
 
       <div class="bgm-row">
         <span>BGM</span>
-        <input type="range" id="bgmVol" min="0" max="100" step="1" value="25" aria-label="BGMの音量" />
-        <span id="bgmVolNum">25</span>
+        <input type="range" id="bgmVol" min="0" max="100" step="1" value="10" aria-label="BGMの音量" />
+        <span id="bgmVolNum">10</span>
       </div>
 
       <div class="howto" id="howto">キーボードの ← → でも うごかせるよ</div>
@@ -931,9 +931,9 @@
       var bgmMaster = null;      // 音量スライダー用マスターゲイン
       var bgmCurrent = null;     // 'title' | 'gameplay' | 'relaxed'
       var bgmStarted = false;    // 最初の操作後に true
-      var bgmVol = 25;           // 0-100、初期は小さめ
+      var bgmVol = 10;           // 0-100、初期は小さめ
       try {
-        var savedVol = parseInt(localStorage.getItem('chikuwa-bgm-vol'), 10);
+        var savedVol = parseInt(localStorage.getItem('chikuwa-bgm-vol-v2'), 10);
         if (!isNaN(savedVol)) bgmVol = Math.max(0, Math.min(100, savedVol));
       } catch (e) {}
       var bgmVolEl = document.getElementById('bgmVol');
@@ -952,7 +952,7 @@
         bgmVolEl.addEventListener('input', function () {
           bgmVol = parseInt(bgmVolEl.value, 10) || 0;
           bgmVolNumEl.textContent = bgmVol;
-          try { localStorage.setItem('chikuwa-bgm-vol', String(bgmVol)); } catch (e) {}
+          try { localStorage.setItem('chikuwa-bgm-vol-v2', String(bgmVol)); } catch (e) {}
           ensureAudio();
           bgmStarted = true;
           bgmApplyVolume();
